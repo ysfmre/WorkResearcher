@@ -42,7 +42,7 @@ def fetch(params, tries=4):
 
 def collect(searches, get=fetch, pause=0.6):
     """(bölge, ilan) listesini ve kaynak kaydını döndürür. Bir arama hata verirse diğerleri sürer."""
-    found, failed, unread = {}, [], 0
+    found, failed, unread = {}, [], {}
     for s in searches:
         for q in s["queries"]:
             for page in range(s.get("pages", 1)):
@@ -60,7 +60,7 @@ def collect(searches, get=fetch, pause=0.6):
                 if total <= (page + 1) * 50:
                     break
             else:
-                unread += max(0, total - s.get("pages", 1) * 50)
+                unread[s["region"]] = unread.get(s["region"], 0) + max(0, total - s.get("pages", 1) * 50)
     return found, failed, unread
 
 
@@ -191,8 +191,9 @@ def main():
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"strong={len(top)}\nbest={max(top, default=0)}\n")
     note = f"{len(found)} ilan okundu, {len(kept)} uygun, {fresh} yeni. Elenen: " + (", ".join(f"{k} {v}" for k, v in sorted(dropped.items())) or "yok") + "."
+    unread = {k: v for k, v in unread.items() if v}
     if unread:
-        note += f" {unread} sonuç okunmadan kaldı."
+        note += " Okunmadan kalan: " + ", ".join(f"{k} {v}" for k, v in unread.items()) + "."
     if failed:
         note += f" {len(failed)} arama başarısız."
     run = {"id": now.strftime("%Y-%m-%d-%H%M"), "at": now.strftime("%Y-%m-%dT%H:%M"), "note": note,

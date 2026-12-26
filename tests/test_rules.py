@@ -71,7 +71,7 @@ def test_bir_arama_bozulursa_digerleri_surer():
             raise TimeoutError
         return {"data": [job(public_slug="s1")], "meta": {"total": 120}}
     found, failed, unread = run.collect([{"region": "tr", "queries": ["bozuk", "veri"], "pages": 2, "params": {}}], get, 0)
-    assert list(found) == ["s1"] and len(failed) == 1 and unread == 20
+    assert list(found) == ["s1"] and len(failed) == 1 and unread == {"tr": 20}
 
 
 def test_sifreleme():
@@ -137,3 +137,14 @@ def test_kamu_akisi():
 def test_resmi_kaynak_karari():
     assert "İyi işaret" in rules.verdict({"source_type": "ats", "source": "lever"}, [])
     assert "Kontrol et" in rules.verdict({"source_type": "aggregator"}, [])
+
+
+def test_alakasiz_unvan():
+    assert conv(title="Muhasebe Uzmanı", description="Excel")[1] == "alakasız unvan"
+    assert conv(title="Verimlilik ve Süreç Uzmanı")[0]
+
+
+def test_ld_olmayan_ayrinti():
+    page = '<title>x</title><meta property="og:title" content="Veri Analisti - Örnek A.Ş."><body><script>var a=1</script><h1>Veri Analisti</h1><p>SQL bilen</p></body>'
+    j = extra.from_page(page, "https://x.test/1", "Örnek")
+    assert j["title"] == "Veri Analisti" and "SQL bilen" in j["description"] and "var a" not in j["description"]

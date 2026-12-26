@@ -9,6 +9,7 @@
     "Makine öğrenmesi": ["machine learning", "makine öğrenmesi"], "Veri ambarı": ["data warehouse", "veri ambarı"],
     "Microsoft Fabric": ["microsoft fabric"], "AWS": ["aws"], "Azure": ["azure"], "R": ["r programming"], "Qlik": ["qlik", "qlik sense"]
   },
+  "wanted_titles": ["veri", "data", "analist", "analyst", "analiti", "analytics", "analiz", "iş zeka", "business intelligence", "bi", "power bi", "raporlama", "reporting", "yapay zeka", "yapay zekâ", "ai", "artificial", "machine learning", "otomasyon", "automation", "süreç", "process", "planlama", "planner", "planning", "erp", "sap", "crm", "proje", "project", "pmo", "bilgi sistem", "sistem uzman", "uzman yardımcı", "yeni mezun", "new grad", "graduate", "trainee", "ürün yönetim", "product", "dijital dönüşüm", "stajyer", "intern"],
   "cities": ["istanbul", "izmir", "ankara", "bursa", "kocaeli"],
   "languages": ["en", "tr"],
   "max_experience_years": 4,

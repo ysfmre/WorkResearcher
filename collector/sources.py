@@ -64,6 +64,17 @@ def from_ld(ld, url, name):
             "work_mode": "remote" if remote else "", "countries": ["tr"], "source": name, "url": url, "enrichment": {}}
 
 
+def from_page(page, url, name):
+    """schema.org kaydı olmayan sayfada başlığı ve görünen metni kullanır."""
+    h = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
+    og = re.search(r'property="og:title"\s+content="([^"]+)"', page)
+    title = rules.plain(h[1]) if h else html.unescape(og[1]) if og else ""
+    body = rules.plain(re.sub(r"<(script|style|noscript|header|footer|nav)\b.*?</\1>", " ", page, flags=re.S | re.I))
+    if not title or len(body) < 20:
+        return None
+    return {"title": title[:140], "company": "", "location": "", "description": body[:12000], "posted_at": "", "work_mode": "", "countries": ["tr"], "source": name, "url": url, "enrichment": {}}
+
+
 def listed(src, wanted, known, get=get_text, pause=1.0):
     """Liste sayfalarındaki ilanlardan başlığı uygun olanların ayrıntısını okur."""
     links, seen, notes = {}, 0, []
@@ -88,12 +99,14 @@ def listed(src, wanted, known, get=get_text, pause=1.0):
             notes.append("ayrıntı sınırına ulaşıldı")
             break
         try:
-            ld = json_ld(get(url))
+            page = get(url)
+            ld = json_ld(page)
+            raw = from_ld(ld, url, src["name"]) if ld else from_page(page, url, src["name"])
         except OSError:
-            ld = None
+            raw = None
         time.sleep(pause)
-        if ld:
-            out[src["name"].lower() + "-" + re.sub(r"\W+", "-", url.rstrip("/").split("/")[-1])] = ("tr", from_ld(ld, url, src["name"]))
+        if raw:
+            out[src["name"].lower() + "-" + re.sub(r"\W+", "-", url.rstrip("/").split("/")[-1])] = ("tr", raw)
         else:
             bare += 1
     if bare:

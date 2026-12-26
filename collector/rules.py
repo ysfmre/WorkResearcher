@@ -59,6 +59,8 @@ def reject(job, text, region, profile):
     for word in profile["exclude_titles"]:
         if has(word, title):
             return "alan dışı"
+    if profile.get("wanted_titles") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(title)) for w in profile["wanted_titles"]):
+        return "alakasız unvan"
     years = experience(job, text)
     if years is not None and years >= profile["max_experience_years"]:
         return "deneyim"
