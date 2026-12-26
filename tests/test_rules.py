@@ -157,7 +157,7 @@ def answer(**k):
 def test_yapay_zeka_katmani():
     mk = lambda i, **k: {**conv(description="YBS, SQL, Python")[0], "id": i, **k}
     jobs = [mk("a"), mk("b"), mk("c"), mk("kamu", noscore=True)]
-    replies = iter([answer(), "bozuk", answer(block="Mühendislik şart")])
+    replies = iter([answer(), "bozuk", "bozuk", answer(block="Mühendislik şart")])
     prompts = []
     line = ai.improve(jobs, {**P, "summary": "Aday, ali@x.com, +90 500 000 00 00"}, "k", ask=lambda p, *_: prompts.append(p) or next(replies), pause=0)
     a, b, c, k = jobs

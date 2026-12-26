@@ -9,6 +9,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 
 from . import rules
 
@@ -59,21 +60,33 @@ def improve(jobs, profile, key, limit=120, floor=52, ask=call, pause=4.5, model=
     """Henüz yapay zekâ görmemiş en iyi ilanları değerlendirir, kaynak karnesi satırı döndürür."""
     model = model or os.environ.get("GEMINI_MODEL") or MODEL
     todo = sorted((j for j in jobs if not j.get("ai") and not j.get("noscore") and total(j) >= floor), key=lambda j: -total(j))[:limit]
-    done = bad = 0
+    done = 0
+    bad = Counter()
     stop = ""
     for j in todo:
         info = {k: j.get(k) for k in ("title", "company", "city", "mode", "exp", "text")}
         prompt = f"{PROMPT}\nADAY\n{anonymous(profile['summary'])}\nBeceriler: {', '.join(profile['skills'])}\nUygun şehirler: {', '.join(profile['cities'])}, uzaktan\nAskerlik: {'tamam' if profile['military_done'] else 'tecilli'}\n\nİLAN\n{json.dumps(info, ensure_ascii=False)}"
         try:
-            j.update(clean(ask(prompt, key, model)), ai=True)
+            try:
+                got = clean(ask(prompt, key, model))
+            except (ValueError, KeyError, IndexError, TypeError, OSError) as e:
+                if isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                    raise
+                time.sleep(pause * 2)
+                got = clean(ask(prompt, key, model))
+            j.update(got, ai=True)
             done += 1
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403, 404, 429):
                 stop = {429: "ücretsiz günlük veya dakikalık sınır doldu", 404: f"{model} modeli bulunamadı"}.get(e.code, "anahtar kabul edilmedi")
                 break
-            bad += 1
-        except (ValueError, KeyError, IndexError, TypeError, OSError):
-            bad += 1
+            bad[f"HTTP {e.code}"] += 1
+        except OSError:
+            bad["bağlantı"] += 1
+        except ValueError:
+            bad["bozuk JSON"] += 1
+        except (KeyError, IndexError, TypeError):
+            bad["eksik alan"] += 1
         time.sleep(pause)
-    note = f"{done} ilan yapay zekâyla puanlandı" + (f", {bad} yanıt kullanılamadı" if bad else "") + (f"; {stop}" if stop else "")
+    note = f"{done} ilan yapay zekâyla puanlandı" + (f", {sum(bad.values())} yanıt kullanılamadı ({', '.join(f'{k}: {v}' for k, v in bad.items())})" if bad else "") + (f"; {stop}" if stop else "")
     return {"name": "Yapay zekâ", "status": "Durdu" if stop else "Çalıştı", "fit": sum(bool(j.get("letter")) for j in todo), "note": note}

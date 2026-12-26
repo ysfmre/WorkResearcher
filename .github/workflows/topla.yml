@@ -27,6 +27,7 @@ jobs:
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ github.ref_name }}" } # sırada beklerken gelen son veriyi al
       - uses: actions/setup-python@v7
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
@@ -39,8 +40,18 @@ jobs:
         run: |
           git config user.name "panel-bot"
           git config user.email "panel-bot@users.noreply.github.com"
-          git add -A site/data
-          git diff --cached --quiet || (git commit -m "Veri: günlük tarama" && git pull --rebase -q && git push)
+          F=site/data/panel.enc.json
+          [ -f "$F" ] && [ -n "$(git status --porcelain "$F")" ] || exit 0
+          cp "$F" "$RUNNER_TEMP/panel.enc.json"
+          # Şifreli dosya birleştirilemez: en güncel dala geçip dosyayı üstüne koy
+          for n in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            cp "$RUNNER_TEMP/panel.enc.json" "$F"
+            git add "$F" && git commit -qm "Veri: günlük tarama"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1
       - name: Güçlü yeni ilan varsa haber ver
         if: ${{ github.event_name == 'schedule' && steps.tara.outputs.strong > 0 }}
         continue-on-error: true
