@@ -15,12 +15,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import crypto, rules, sources as extra
+from . import ai, crypto, rules, sources as extra
 
 API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "panel.enc.json"
 KEEP_DAYS = 45
+AI_KEYS = ("ai", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
 
 
 def fetch(params, tries=4):
@@ -113,7 +114,7 @@ def merge(old, new, today):
     for j in new:
         prev = jobs.get(j["id"])
         fresh += prev is None
-        jobs[j["id"]] = {**j, "firstSeen": prev["firstSeen"]} if prev else j
+        jobs[j["id"]] = {**j, "firstSeen": prev["firstSeen"], **{k: prev[k] for k in AI_KEYS if prev.get("ai") and k in prev}} if prev else j
     return list(jobs.values()), fresh
 
 
@@ -185,6 +186,11 @@ def main():
             dropped[why] = dropped.get(why, 0) + 1
     kept = dedupe(kept)
     jobs, fresh = merge(old["jobs"], kept + public, today)
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key and not weak:
+        line = ai.improve(jobs, profile, key)
+        status.append(line)
+        print(f"::notice title={line['name']}::{line['status']}. {line['note']}")
     before = {j["id"] for j in old["jobs"]}
     top = [s for s in (min(sum(j["parts"].values()), 45) if j["block"] else sum(j["parts"].values()) for j in jobs if j["id"] not in before and not j.get("noscore")) if s >= 70]
     if os.environ.get("GITHUB_OUTPUT"):

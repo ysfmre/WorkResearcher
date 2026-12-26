@@ -23,6 +23,8 @@ jobs:
     env:
       PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
       PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

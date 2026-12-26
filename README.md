@@ -49,6 +49,10 @@ LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
 - 70 puan üstü yeni ilan çıkınca depodaki "Yeni ilan bildirimleri" kaydına yorum düşer, GitHub sana mail atar. Yorumda yalnız sayı ve en yüksek puan yazar.
 - Cihazlar arası eşitleme isteğe bağlıdır. Yalnız bu depoya **Contents: Read and write** izni olan bir fine-grained token ister. Durum ve notlar panel parolasıyla şifrelenip `durum` dalına yazılır.
 
+## Yapay zekâ (isteğe bağlı)
+
+`GEMINI_API_KEY` secret'ı eklenirse en iyi 40 yeni ilanı Gemini okuyup puanlar, 70 üstüne ön yazı ve mülakat notu hazırlar. Ücretsiz katmanda gönderilen metin Google tarafından kullanılabilir; ad, telefon ve e-posta gönderilmez. Anahtar yoksa sistem kurallarla çalışır.
+
 ## Sınırlar
 
 Kurallar metin eşleştirmesine dayanır, yanılabilir. Başvurmadan önce asıl ilanı oku.

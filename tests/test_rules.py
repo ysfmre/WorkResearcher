@@ -3,7 +3,7 @@ import pathlib
 
 import pytest
 
-from collector import crypto, rules, run, sources as extra
+from collector import ai, crypto, rules, run, sources as extra
 
 P = json.loads((pathlib.Path(__file__).parent.parent / "config" / "profile.example.json").read_text("utf-8"))
 
@@ -148,3 +148,29 @@ def test_ld_olmayan_ayrinti():
     page = '<title>x</title><meta property="og:title" content="Veri Analisti - Örnek A.Ş."><body><script>var a=1</script><h1>Veri Analisti</h1><p>SQL bilen</p></body>'
     j = extra.from_page(page, "https://x.test/1", "Örnek")
     assert j["title"] == "Veri Analisti" and "SQL bilen" in j["description"] and "var a" not in j["description"]
+
+
+def answer(**k):
+    return json.dumps({"parts": {"bolum": 25, "beceri": 99, "deneyim": 21, "sehir": 10, "dil": 8}, "why": "w", "fits": ["a"], "gaps": [], "block": "", "letter": "Merhaba", "bullets": ["b"], "talk": "t", **k})
+
+
+def test_yapay_zeka_katmani():
+    mk = lambda i, **k: {**conv(description="YBS, SQL, Python")[0], "id": i, **k}
+    jobs = [mk("a"), mk("b"), mk("c"), mk("kamu", noscore=True)]
+    replies = iter([answer(), "bozuk", answer(block="Mühendislik şart")])
+    prompts = []
+    line = ai.improve(jobs, {**P, "summary": "Aday, ali@x.com, +90 500 000 00 00"}, "k", ask=lambda p, *_: prompts.append(p) or next(replies), pause=0)
+    a, b, c, k = jobs
+    assert a["ai"] and a["parts"]["beceri"] == 30 and a["letter"] and not b.get("ai") and "letter" not in c and not k.get("ai")
+    assert "2 ilan" in line["note"] and "1 yanıt" in line["note"] and not any("ali@" in p or "500 000" in p for p in prompts)
+    again, _ = run.merge([a], [mk("a", parts={"bolum": 0})], "2026-12-28")
+    assert again[0]["parts"]["beceri"] == 30 and again[0]["letter"]
+
+
+def test_yapay_zeka_siniri():
+    import urllib.error
+    def ask(*_):
+        raise urllib.error.HTTPError("u", 429, "", {}, None)
+    j = conv(description="YBS, SQL, Python")[0]
+    line = ai.improve([j], P, "k", ask=ask, pause=0)
+    assert line["status"] == "Durdu" and not j.get("ai")
