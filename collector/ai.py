@@ -55,7 +55,7 @@ def total(j):
     return min(s, 45) if j.get("block") else s
 
 
-def improve(jobs, profile, key, limit=40, floor=52, ask=call, pause=6.5, model=None):
+def improve(jobs, profile, key, limit=120, floor=52, ask=call, pause=4.5, model=None):
     """Henüz yapay zekâ görmemiş en iyi ilanları değerlendirir, kaynak karnesi satırı döndürür."""
     model = model or os.environ.get("GEMINI_MODEL") or MODEL
     todo = sorted((j for j in jobs if not j.get("ai") and not j.get("noscore") and total(j) >= floor), key=lambda j: -total(j))[:limit]

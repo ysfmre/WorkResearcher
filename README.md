@@ -51,7 +51,7 @@ LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
 
 ## Yapay zekâ (isteğe bağlı)
 
-`GEMINI_API_KEY` secret'ı eklenirse en iyi 40 yeni ilanı Gemini okuyup puanlar, 70 üstüne ön yazı ve mülakat notu hazırlar. Ücretsiz katmanda gönderilen metin Google tarafından kullanılabilir; ad, telefon ve e-posta gönderilmez. Anahtar yoksa sistem kurallarla çalışır.
+`GEMINI_API_KEY` secret'ı eklenirse en iyi 120 yeni ilanı Gemini okuyup puanlar, 70 üstüne ön yazı ve mülakat notu hazırlar. Ücretsiz katmanda gönderilen metin Google tarafından kullanılabilir; ad, telefon ve e-posta gönderilmez. Anahtar yoksa sistem kurallarla çalışır.
 
 ## Sınırlar
 
