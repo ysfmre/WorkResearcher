@@ -1,0 +1,18 @@
+{
+  "summary": "Örnek aday. Yönetim Bilişim Sistemleri mezunu, veri analitiği stajı var, İngilizce B2.",
+  "degrees": ["yönetim bilişim sistemleri", "YBS", "management information systems", "MIS"],
+  "related_degrees": ["işletme", "bilgisayar", "bilişim", "computer science", "information technology", "related field"],
+  "skills": ["Python", "SQL", "Excel", "Power BI", "n8n", "Jira"],
+  "skill_words": {
+    "Python": ["python", "pandas"], "SQL": ["sql"], "Excel": ["excel"], "Power BI": ["power bi", "powerbi"],
+    "n8n": ["n8n"], "Jira": ["jira"], "Tableau": ["tableau"], "ERP": ["erp"], "SAP": ["sap"], "RAG": ["rag"],
+    "Makine öğrenmesi": ["machine learning", "makine öğrenmesi"], "Veri ambarı": ["data warehouse", "veri ambarı"],
+    "Microsoft Fabric": ["microsoft fabric"], "AWS": ["aws"], "Azure": ["azure"], "R": ["r programming"], "Qlik": ["qlik", "qlik sense"]
+  },
+  "cities": ["istanbul", "izmir", "ankara", "bursa", "kocaeli"],
+  "languages": ["en", "tr"],
+  "max_experience_years": 4,
+  "military_done": false,
+  "senior_words": ["senior", "kıdemli", "lead", "müdür", "müdürü", "manager", "yönetici", "yöneticisi", "director", "head", "principal", "staff"],
+  "exclude_titles": ["laboratuvar", "kimya", "çağrı merkezi", "call center", "satış", "sales", "güvenlik görevlisi", "ai trainer", "engelli", "sürücü", "garson"]
+}

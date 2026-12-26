@@ -1,0 +1,124 @@
+"""İlanı eleme, puanlama ve risk kuralları. Ağ erişimi yok, hepsi test edilebilir saf fonksiyonlar."""
+import html
+import re
+
+MAX = {"bolum": 25, "beceri": 30, "deneyim": 25, "sehir": 10, "dil": 10}
+
+NO_VISA = re.compile(r"no (visa )?sponsor|not (be )?(able|eligible)[^.]{0,40}sponsor|without (visa )?sponsor|cannot sponsor|"
+                     r"legally authori[sz]ed to work|(us|u\.s\.) citizen|security clearance|do(es)? not (offer|provide)[^.]{0,30}sponsor", re.I)
+VISA = re.compile(r"visa (sponsorship|support)|sponsor(s|ing)? (your |a )?(work )?(visa|permit)|immigration sponsorship", re.I)
+RELOCATION = re.compile(r"relocation (assistance|support|package|budget)", re.I)
+MILITARY = re.compile(r"askerli[kğ][^.;<]{0,60}(tamamla|yapmış|yapmis|muaf|ilişi[kğ]i|yükümlülü[kğ]ü (bulunma|olma))", re.I)
+ENGINEER_ONLY = re.compile(r"mühendisli[kğ][^.;]{0,40}(diploması|mezunu olmak) (şart|zorunlu)", re.I)
+RED_FLAGS = {
+    "Görüşme yalnız Telegram veya WhatsApp üzerinden olabilir": re.compile(r"(contact|text|message|interview|apply)[^.]{0,40}(telegram|whatsapp)", re.I),
+    "Adaydan para istiyor olabilir": re.compile(r"(registration|training|processing|application) fee|deposit (is )?required|purchase your own equipment upfront", re.I),
+    "Kişisel e-posta adresi kullanıyor": re.compile(r"[\w.+-]+@(gmail|yahoo|hotmail|outlook)\.com", re.I),
+}
+
+
+def plain(text):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
+
+
+def fold(s):
+    return (s or "").replace("İ", "i").replace("I", "ı").lower()
+
+
+def has(term, text):
+    """Terimi tam sözcük olarak arar: 'sql' terimi 'nosql' içinde sayılmaz."""
+    return re.search(rf"(?<!\w){re.escape(fold(term))}(?!\w)", fold(text)) is not None
+
+
+def experience(job, text):
+    years = (job.get("enrichment") or {}).get("experience_years_min")
+    if isinstance(years, (int, float)):
+        return years
+    m = re.search(r"(?:en az|minimum|min\.?|at least)\s*(\d{1,2})\s*(?:\+)?\s*(?:yıl|years?)", text, re.I) or \
+        re.search(r"(\d{1,2})\s*\+\s*(?:yıl|years?)", text, re.I)
+    return int(m.group(1)) if m else None
+
+
+def reject(job, text, region, profile):
+    """Elenecekse nedenini, elenmeyecekse None döndürür."""
+    title = job.get("title", "")
+    if job.get("closed_at"):
+        return "kapanmış"
+    for word in profile["exclude_titles"]:
+        if has(word, title):
+            return "alan dışı"
+    years = experience(job, text)
+    if years is not None and years >= profile["max_experience_years"]:
+        return "deneyim"
+    if years is None and any(has(w, title) for w in profile["senior_words"]):
+        return "deneyim"
+    if region != "tr":
+        lang = (job.get("enrichment") or {}).get("posting_language")
+        if lang and lang not in profile["languages"]:
+            return "dil"
+        if NO_VISA.search(text):
+            return "ülke şartı"
+    if region == "uzak" and "tr" not in (job.get("countries") or []) and "global" not in (job.get("regions") or []):
+        return "ülke şartı"
+    if region == "vize" and not (VISA.search(text) or RELOCATION.search(text)):
+        return "destek metinde yok"
+    return None
+
+
+def score(job, text, region, profile):
+    """Her parçanın puanını, uyan ve eksik maddeleri açıklamasıyla döndürür."""
+    fits, gaps, parts = [], [], {}
+    blob = f"{job.get('title', '')} {text} {' '.join(job.get('skills') or [])}"
+
+    if any(has(d, text) for d in profile["degrees"]):
+        parts["bolum"] = 25
+        fits.append("Bölümün ilanda açıkça yazıyor")
+    elif any(has(d, text) for d in profile["related_degrees"]):
+        parts["bolum"] = 17
+        fits.append("Yakın bölümleri kabul ediyor")
+    else:
+        parts["bolum"] = 14
+
+    asks = [name for name, words in profile["skill_words"].items() if any(has(w, blob) for w in words)]
+    own = [a for a in asks if a in profile["skills"]]
+    missing = [a for a in asks if a not in profile["skills"]]
+    parts["beceri"] = round(8 + 22 * len(own) / len(asks)) if asks else 12
+    if own:
+        fits.append("Sende olan beceriler: " + ", ".join(own))
+    if missing:
+        gaps.append("Sende görünmeyenler: " + ", ".join(missing))
+
+    years = experience(job, text)
+    parts["deneyim"] = 17 if years is None else {0: 25, 1: 21, 2: 14, 3: 8}.get(int(years), 0)
+    if years and years >= 2:
+        gaps.append(f"En az {years:g} yıl deneyim istiyor")
+
+    place = " ".join([job.get("location") or "", *(job.get("cities") or [])])
+    remote = job.get("work_mode") == "remote" or job.get("remote")
+    parts["sehir"] = 10 if remote or any(has(c, place) for c in profile["cities"]) else 5 if region == "vize" else 3
+
+    if re.search(r"\bC1\b|\bC2\b|fluent|native|ileri (düzeyde |seviye )?ingilizce|çok iyi (derecede )?ingilizce", text, re.I):
+        parts["dil"] = 4
+        gaps.append("İleri düzey İngilizce istiyor")
+    else:
+        parts["dil"] = 8
+
+    block = ""
+    if not profile["military_done"] and MILITARY.search(text):
+        block = "İlan askerlik yükümlülüğü bulunmayan aday istiyor olabilir. Metni kontrol et."
+    elif ENGINEER_ONLY.search(text):
+        block = "Mühendislik diploması şart olabilir. Metni kontrol et."
+    return {"parts": parts, "fits": fits, "gaps": gaps, "asks": asks, "block": block, "years": years}
+
+
+def risk(job, text):
+    """Sahte veya hayalet ilan işaretleri. Boş liste ilanın gerçek olduğunu kanıtlamaz."""
+    signs = [name for name, rx in RED_FLAGS.items() if rx.search(text)]
+    real = job.get("reality") or {}
+    if real.get("fake_freshness"):
+        signs.append("Eski ilan yeni gibi gösterilmiş olabilir")
+    if (real.get("repost_count") or 0) >= 4:
+        signs.append(f"{real['repost_count']} kez yeniden yayımlanmış")
+    if job.get("source") == "telegram":
+        signs.append("Yalnız Telegram kaynağından geliyor")
+    return signs

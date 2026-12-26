@@ -1,0 +1,338 @@
+{
+ "profile": {
+  "skills": [
+   "Python",
+   "SQL",
+   "Excel",
+   "Power BI",
+   "n8n",
+   "Jira"
+  ],
+  "text": "Örnek aday. Yönetim Bilişim Sistemleri mezunu, veri analitiği stajı var, İngilizce B2."
+ },
+ "jobs": [
+  {
+   "parts": {
+    "bolum": 25,
+    "beceri": 30,
+    "deneyim": 25,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Bölümün ilanda açıkça yazıyor",
+    "Sende olan beceriler: Python, SQL, Excel"
+   ],
+   "gaps": [],
+   "asks": [
+    "Python",
+    "SQL",
+    "Excel"
+   ],
+   "block": "",
+   "id": "demo-0",
+   "title": "Junior Veri Analisti",
+   "company": "Örnek Perakende",
+   "city": "İstanbul",
+   "mode": "hibrit",
+   "exp": "Yeni mezuna açık",
+   "why": "Bölümün ilanda açıkça yazıyor",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "tr",
+   "trust": "",
+   "risky": false,
+   "text": "Yönetim bilişim sistemleri mezunu. SQL, Python, Power BI ve Excel.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 25,
+    "beceri": 23,
+    "deneyim": 21,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Bölümün ilanda açıkça yazıyor",
+    "Sende olan beceriler: SQL, Jira"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: ERP"
+   ],
+   "asks": [
+    "SQL",
+    "Jira",
+    "ERP"
+   ],
+   "block": "",
+   "id": "demo-1",
+   "title": "İş Analisti Uzman Yardımcısı",
+   "company": "Kurgu Sigorta",
+   "city": "Ankara",
+   "mode": "ofis",
+   "exp": "En az 1 yıl",
+   "why": "Bölümün ilanda açıkça yazıyor",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "tr",
+   "trust": "",
+   "risky": false,
+   "text": "YBS veya işletme. SQL, Jira. ERP bilgisi tercih sebebi.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 25,
+    "beceri": 15,
+    "deneyim": 14,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Bölümün ilanda açıkça yazıyor",
+    "Sende olan beceriler: SQL"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: ERP, SAP",
+    "En az 2 yıl deneyim istiyor"
+   ],
+   "asks": [
+    "SQL",
+    "ERP",
+    "SAP"
+   ],
+   "block": "",
+   "id": "demo-2",
+   "title": "ERP Danışmanı",
+   "company": "Deneme Yazılım",
+   "city": "Bursa",
+   "mode": "hibrit",
+   "exp": "En az 2 yıl",
+   "why": "Bölümün ilanda açıkça yazıyor",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "tr",
+   "trust": "",
+   "risky": false,
+   "text": "YBS mezunu. SAP ve ERP, SQL.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 14,
+    "beceri": 15,
+    "deneyim": 14,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Sende olan beceriler: Excel"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: Tableau, Veri ambarı",
+    "En az 2 yıl deneyim istiyor"
+   ],
+   "asks": [
+    "Excel",
+    "Tableau",
+    "Veri ambarı"
+   ],
+   "block": "İlan askerlik yükümlülüğü bulunmayan aday istiyor olabilir. Metni kontrol et.",
+   "id": "demo-3",
+   "title": "Raporlama Uzmanı",
+   "company": "Taslak Lojistik",
+   "city": "Kocaeli",
+   "mode": "ofis",
+   "exp": "En az 2 yıl",
+   "why": "Sende olan beceriler: Excel",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "tr",
+   "trust": "",
+   "risky": false,
+   "text": "Excel, Tableau, veri ambarı. Askerliğini tamamlamış.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 17,
+    "beceri": 19,
+    "deneyim": 8,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Yakın bölümleri kabul ediyor",
+    "Sende olan beceriler: Python, SQL"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: Veri ambarı, AWS",
+    "En az 3 yıl deneyim istiyor"
+   ],
+   "asks": [
+    "Python",
+    "SQL",
+    "Veri ambarı",
+    "AWS"
+   ],
+   "block": "",
+   "id": "demo-4",
+   "title": "Veri Mühendisi",
+   "company": "Model Banka",
+   "city": "İstanbul",
+   "mode": "hibrit",
+   "exp": "En az 3 yıl",
+   "why": "Yakın bölümleri kabul ediyor",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "tr",
+   "trust": "",
+   "risky": false,
+   "text": "Bilgisayar mühendisliği. Python, SQL, AWS, veri ambarı.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 17,
+    "beceri": 30,
+    "deneyim": 21,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Yakın bölümleri kabul ediyor",
+    "Sende olan beceriler: Python, SQL, n8n"
+   ],
+   "gaps": [],
+   "asks": [
+    "Python",
+    "SQL",
+    "n8n"
+   ],
+   "block": "",
+   "id": "demo-5",
+   "title": "Automation Analyst",
+   "company": "Sample Labs",
+   "city": "Worldwide",
+   "mode": "uzaktan",
+   "exp": "En az 1 yıl",
+   "why": "Yakın bölümleri kabul ediyor",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "uzak",
+   "trust": "Otomatik işaret bulunmadı. Şirketi ve ilanı kendi sitesinden doğrula.",
+   "risky": false,
+   "text": "Remote worldwide. n8n, Python, SQL. Related field.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 14,
+    "beceri": 19,
+    "deneyim": 17,
+    "sehir": 10,
+    "dil": 8
+   },
+   "fits": [
+    "Sende olan beceriler: SQL"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: Tableau"
+   ],
+   "asks": [
+    "SQL",
+    "Tableau"
+   ],
+   "block": "",
+   "id": "demo-6",
+   "title": "Data Analyst",
+   "company": "Placeholder Inc",
+   "city": "Worldwide",
+   "mode": "uzaktan",
+   "exp": "Belirtilmemiş",
+   "why": "Sende olan beceriler: SQL",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "uzak",
+   "trust": "Görüşme yalnız Telegram veya WhatsApp üzerinden olabilir",
+   "risky": true,
+   "text": "SQL and Tableau. Contact us on Telegram for the interview.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  },
+  {
+   "parts": {
+    "bolum": 14,
+    "beceri": 19,
+    "deneyim": 21,
+    "sehir": 5,
+    "dil": 8
+   },
+   "fits": [
+    "Sende olan beceriler: SQL",
+    "Metinde vize desteği geçiyor"
+   ],
+   "gaps": [
+    "Sende görünmeyenler: Azure"
+   ],
+   "asks": [
+    "SQL",
+    "Azure"
+   ],
+   "block": "",
+   "id": "demo-7",
+   "title": "Junior BI Analyst",
+   "company": "Beispiel GmbH",
+   "city": "Berlin, Germany",
+   "mode": "hibrit",
+   "exp": "En az 1 yıl",
+   "why": "Sende olan beceriler: SQL",
+   "url": "",
+   "posted": "2026-12-26",
+   "deadline": "",
+   "source": "örnek",
+   "region": "vize",
+   "trust": "Otomatik işaret bulunmadı. Şirketi ve ilanı kendi sitesinden doğrula.",
+   "risky": false,
+   "text": "Power BI, SQL, Azure. We offer visa sponsorship and relocation support.",
+   "firstSeen": "2026-12-27",
+   "lastSeen": "2026-12-27"
+  }
+ ],
+ "runs": [
+  {
+   "id": "demo",
+   "at": "2026-12-27T08:10",
+   "note": "Kurgu tarama kaydı.",
+   "sources": [
+    {
+     "name": "Örnek kaynak",
+     "status": "Okundu",
+     "fit": 8,
+     "note": "Kurgu veri"
+    }
+   ]
+  }
+ ]
+}

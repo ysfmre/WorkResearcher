@@ -1,0 +1,8 @@
+[
+  {"region": "tr", "pages": 2, "params": {"countries": "tr", "posted_within_days": 3},
+   "queries": ["analist", "veri", "data", "iş zekası", "raporlama", "yapay zeka", "otomasyon", "business analyst", "süreç", "planlama", "ERP", "CRM", "uzman yardımcısı", "yeni mezun", "management trainee"]},
+  {"region": "uzak", "pages": 1, "params": {"countries": "tr", "regions": "global", "work_mode": "remote", "posted_within_days": 5},
+   "queries": ["data analyst", "business intelligence", "business analyst", "AI automation", "n8n", "data scientist"]},
+  {"region": "vize", "pages": 1, "params": {"countries": "de,es,us,ca,nl,ie,gb,pl", "visa_sponsorship": "true", "experience_years_max": 3, "experience_include_unspecified": "true", "posted_within_days": 7},
+   "queries": ["data analyst", "business analyst"]}
+]

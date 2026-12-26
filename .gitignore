@@ -1,0 +1,5 @@
+config/profile.json
+*.csv
+__pycache__/
+.pytest_cache/
+.env

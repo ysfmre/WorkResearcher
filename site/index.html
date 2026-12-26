@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İş arama paneli</title><meta name="description" content="İlanları toplayan, eleyen, açıklanabilir puan veren ve başvuruları takip eden kişisel panel.">
+<meta name="robots" content="noindex"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<section id="gate"><h1>İş arama paneli</h1><p id="gmsg" class="m" role="status">Yükleniyor</p>
+<form id="gform" hidden><input type="text" autocomplete="username" value="panel" hidden><input id="pw" type="password" autocomplete="current-password" required placeholder="Panel parolası" aria-label="Panel parolası"><button class="pri">Paneli aç</button></form><button id="gdemo" type="button">Örnek verilerle gez</button></section>
+<div id="app" hidden><p id="demo" hidden>Örnek veri: şirketler ve ilanlar kurgudur.</p>
+<header class="w"><div class="t"><h1>İş arama paneli</h1><p class="m" id="last">Veriler yükleniyor</p></div>
+<nav aria-label="Bölümler"><a href="#ilanlar">İlanlar</a><a href="#basvurular">Başvurular</a><a href="#pazar">Pazar</a><a href="#kaynaklar">Kaynaklar</a></nav></header>
+<main>
+<section id="v-ilanlar" class="w">
+<div id="read" aria-live="polite"></div><div id="scale"></div>
+<div class="tools"><input id="q" type="search" placeholder="Pozisyon, şirket, şehir veya beceri ara" aria-label="İlan ara">
+<div class="row" id="chips"></div></div>
+<div class="list" id="jobs"></div>
+
+</section>
+<section id="v-basvurular" class="w" hidden><div class="big" id="cnt"></div><div id="apps"></div>
+<details><summary style="padding:12px 0;cursor:pointer">Başka yerden yaptığın başvuruyu ekle</summary><form id="addf" class="adds"><input id="at" required placeholder="Pozisyon" aria-label="Pozisyon"><input id="ac" required placeholder="Şirket" aria-label="Şirket"><input id="au" type="url" placeholder="https://..." aria-label="İlan bağlantısı"><button class="pri">Başvurularıma ekle</button></form></details>
+<div style="padding:26px 0 50px"><h2 class="sec">Yedek</h2><p class="m">Durum ve notların yalnızca bu tarayıcıda durur. Telefon değiştirirken yedeği indirip yeni cihazda yükle.</p><div class="row" style="margin-top:10px"><button id="exp">Yedeği indir</button><label class="btn" for="imp">Yedeği yükle</label><input id="imp" type="file" accept="application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></div><p class="m" id="bmsg" role="status"></p></div></section>
+<section id="v-pazar" class="w" hidden><div id="mk" style="padding:26px 0 50px"></div></section>
+<section id="v-kaynaklar" class="w" hidden><div id="src" style="padding:26px 0 50px"></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><span class="m">İlan detayı</span><button id="dx">Kapat</button></div><div class="db" id="dbody"></div></dialog>
+</div><script src="store.js"></script><script src="app.js"></script></body></html>
