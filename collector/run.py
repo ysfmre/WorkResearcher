@@ -141,13 +141,13 @@ def main():
     ap.add_argument("--searches", default=str(ROOT / "config" / "searches.json"))
     a = ap.parse_args()
     password = os.environ.get("PANEL_PASSWORD", "")
-    if len(password) < 12:
-        stop("PANEL_PASSWORD en az 12 karakter olmalı. GitHub'da bu değeri daha uzun bir parolayla güncelle.")
+    weak = len(password) < 12  # kaynaklar yine denenir, sonuç yazılmaz
+    WEAK_MSG = ("PANEL_PASSWORD en az 12 karakter olmalı. GitHub'da bu değeri daha uzun bir parolayla güncelle.")
     profile = load_profile(a.profile)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
     today = now.date().isoformat()
     try:
-        old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() else {"jobs": [], "runs": []}
+        old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() and not weak else {"jobs": [], "runs": []}
     except Exception:
         stop("Eski veri bu parolayla açılamadı. Parolayı değiştirdiysen site/data/panel.enc.json dosyasını sil.")
     known = {j["url"] for j in old["jobs"]}
@@ -197,10 +197,12 @@ def main():
         note += f" {len(failed)} arama başarısız."
     run = {"id": now.strftime("%Y-%m-%d-%H%M"), "at": now.strftime("%Y-%m-%dT%H:%M"), "note": note,
            "sources": [{"name": k, "status": "Okundu", "fit": v["fit"], "note": f"{v['seen']} ilan tarandı"} for k, v in sorted(sources.items(), key=lambda x: -x[1]["fit"])] + status}
+    print(f"::notice title=Tarama bitti::{note}")
+    if weak:
+        stop(WEAK_MSG)
     data = {"profile": {"skills": profile["skills"], "text": profile["summary"]}, "jobs": jobs, "runs": ([run] + old["runs"])[:20]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(crypto.encrypt(data, password)), "utf-8")
-    print(f"::notice title=Tarama bitti::{note}")
 
 
 if __name__ == "__main__":

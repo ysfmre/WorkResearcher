@@ -50,7 +50,10 @@ jobs:
           [ -n "$N" ] || N=$(gh issue create --title "$T" --body "Tarama 70 puan üstü yeni ilan bulunca buraya yorum düşer. İlan ayrıntısı yazılmaz." | grep -oE '[0-9]+$')
           gh issue comment "$N" --body "@${{ github.repository_owner }} ${{ steps.tara.outputs.strong }} yeni güçlü ilan var, en yüksek puan ${{ steps.tara.outputs.best }}. Paneli aç: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
       - uses: actions/configure-pages@v6
+        if: ${{ !cancelled() }}
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() }}
         with: { path: site }
       - id: deploy
+        if: ${{ !cancelled() }}
         uses: actions/deploy-pages@v5
