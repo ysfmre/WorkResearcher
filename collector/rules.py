@@ -22,7 +22,8 @@ def plain(text):
 
 
 def fold(s):
-    return (s or "").replace("İ", "i").replace("I", "ı").lower()
+    """Türkçe ve İngilizce I/İ/ı/i harflerini eşitler: 'Istanbul', 'İstanbul' ve 'BI' doğru eşleşir."""
+    return (s or "").replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
 
 
 def has(term, text):
@@ -34,7 +35,8 @@ def experience(job, text):
     years = (job.get("enrichment") or {}).get("experience_years_min")
     if isinstance(years, (int, float)):
         return years
-    m = re.search(r"(?:en az|minimum|min\.?|at least)\s*(\d{1,2})\s*(?:\+)?\s*(?:yıl|years?)", text, re.I) or \
+    m = re.search(r"(\d{1,2})\s*(?:-|–|ila|to)\s*\d{1,2}\s*\+?\s*(?:yıl|years?)", text, re.I) or \
+        re.search(r"(?:en az|minimum|min\.?|at least)\s*(\d{1,2})\s*(?:\+)?\s*(?:yıl|years?)", text, re.I) or \
         re.search(r"(\d{1,2})\s*\+\s*(?:yıl|years?)", text, re.I)
     return int(m.group(1)) if m else None
 

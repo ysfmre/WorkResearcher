@@ -81,3 +81,20 @@ def test_sifreleme():
         crypto.decrypt(box, "yanlis-bir-parola")
     with pytest.raises(ValueError):
         crypto.encrypt({}, "kisa")
+
+
+def test_buyuk_i_harfi():
+    j, _ = conv(description="Power BI ve SQL", location="Istanbul, Türkiye")
+    assert "Power BI" in j["asks"] and j["parts"]["sehir"] == 10
+
+
+def test_deneyim_araligi():
+    assert conv(description="3-5 yıl deneyimli")[0]["exp"] == "En az 3 yıl"
+    assert conv(description="5-7 years of experience")[1] == "deneyim"
+
+
+def test_kopya_ilanlar():
+    a = {"title": "İş Analisti", "company": "Securitas Güvenlik Hizmetleri A.Ş.", "region": "tr", "text": "uzun metin"}
+    b = {**a, "company": "Securitas Güvenlik", "text": "kısa"}
+    g = {**a, "company": "Firma gizli"}
+    assert run.dedupe([b, a]) == [a] and len(run.dedupe([g, {**g}])) == 2

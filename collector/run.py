@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -85,6 +86,25 @@ def convert(slug, region, job, profile, today):
     }, None
 
 
+def same(j):
+    """Aynı ilanın farklı sitelerdeki kopyalarını yakalayan anahtar."""
+    clean = lambda x: re.sub(r"\W+", " ", rules.fold(x)).strip()
+    return clean(j["title"]), re.sub(r"\b(a ş|aş|ltd|şti|san|tic|ve|inc|gmbh|llc)\b", "", clean(j["company"])).split()[:2], j["region"]
+
+
+def dedupe(jobs):
+    """Kopyalardan en dolu olanı tutar. Şirketi gizli ilanlar birleştirilmez."""
+    out, keys = [], {}
+    for j in sorted(jobs, key=lambda x: -len(x["text"])):
+        k = repr(same(j))
+        if j["company"] and "gizli" not in rules.fold(j["company"]) and "confidential" not in rules.fold(j["company"]):
+            if k in keys:
+                continue
+            keys[k] = 1
+        out.append(j)
+    return out
+
+
 def merge(old, new, today):
     """Eski ilanların ilk görülme tarihini korur, uzun süredir görünmeyenleri atar."""
     limit = (dt.date.fromisoformat(today) - dt.timedelta(days=KEEP_DAYS)).isoformat()
@@ -123,6 +143,7 @@ def main():
             kept.append(item)
         else:
             dropped[why] = dropped.get(why, 0) + 1
+    kept = dedupe(kept)
     jobs, fresh = merge(old["jobs"], kept, today)
     note = f"{len(found)} ilan okundu, {len(kept)} uygun, {fresh} yeni. Elenen: " + (", ".join(f"{k} {v}" for k, v in sorted(dropped.items())) or "yok") + "."
     if unread:

@@ -21,13 +21,14 @@
    },
    "fits": [
     "Bölümün ilanda açıkça yazıyor",
-    "Sende olan beceriler: Python, SQL, Excel"
+    "Sende olan beceriler: Python, SQL, Excel, Power BI"
    ],
    "gaps": [],
    "asks": [
     "Python",
     "SQL",
-    "Excel"
+    "Excel",
+    "Power BI"
    ],
    "block": "",
    "id": "demo-0",
@@ -284,13 +285,13 @@
   {
    "parts": {
     "bolum": 14,
-    "beceri": 19,
+    "beceri": 23,
     "deneyim": 21,
     "sehir": 5,
     "dil": 8
    },
    "fits": [
-    "Sende olan beceriler: SQL",
+    "Sende olan beceriler: SQL, Power BI",
     "Metinde vize desteği geçiyor"
    ],
    "gaps": [
@@ -298,6 +299,7 @@
    ],
    "asks": [
     "SQL",
+    "Power BI",
     "Azure"
    ],
    "block": "",
@@ -307,7 +309,7 @@
    "city": "Berlin, Germany",
    "mode": "hibrit",
    "exp": "En az 1 yıl",
-   "why": "Sende olan beceriler: SQL",
+   "why": "Sende olan beceriler: SQL, Power BI",
    "url": "",
    "posted": "2026-12-26",
    "deadline": "",
