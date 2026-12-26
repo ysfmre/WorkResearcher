@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PM={bolum:['Bölüm',25],beceri:['Beceri',30],deneyim:['Deneyim',25],sehir:['Şehir',10],dil:['Dil',10]};
 const ST={yeni:'Yeni',basvurdum:'Başvurdum',mulakat:'Mülakat',teklif:'Teklif',olumsuz:'Olumsuz',ilgisiz:'İlgilenmiyorum'};
-const F={hepsi:'Hepsi',tr:'Türkiye',uzak:'Yurt dışı uzaktan',vize:'Vize / taşınma'};
+const F={hepsi:'Hepsi',tr:'Türkiye',uzak:'Yurt dışı uzaktan',vize:'Vize / taşınma',kamu:'Kamu'};
 let own=[],jobs=[],st={},runs=[],prof={text:'',skills:[]},got={},f='hepsi',low=false,sel=null,open=null,err='';
 const p2=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date;return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const D=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
@@ -12,11 +12,12 @@ const gap=(a,b)=>Math.round((D(b)-D(a))/864e5);
 const score=j=>{let s=0;for(const k in PM)s+=Math.max(0,Math.min(PM[k][1],+j.parts?.[k]||0));return j.block?Math.min(s,45):Math.round(s)};
 const S=j=>st[j.id]?.status||'yeni',url=u=>/^https:\/\//.test(u||'')?u:'';
 const live=()=>jobs.filter(j=>S(j)=='yeni'&&!(j.deadline&&gap(today(),j.deadline)<0));
-const vis=()=>{const q=$('q').value.trim().toLocaleLowerCase('tr');return live().filter(j=>(f=='hepsi'||(j.region||'tr')==f)&&(low||q||score(j)>=70)&&(!q||[j.title,j.company,j.city,...(j.asks||[])].join(' ').toLocaleLowerCase('tr').includes(q))).sort((a,b)=>score(b)-score(a))};
-const item=(j,x='')=>`<button class="li" data-o="${E(j.id)}"><b>${j.manual?'':score(j)}</b><span><strong>${E(j.title)}</strong><span class="m">${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</span>${j.block?'<span class="tag w1">Engel var</span>':''}${j.region=='vize'?'<span class="tag w1">Taşınma gerekir</span>':''}${j.risky?'<span class="tag w1">Riskli işaret</span>':''}${j.firstSeen==today()?'<span class="tag">Bugün geldi</span>':''}${j.deadline?`<span class="tag${gap(today(),j.deadline)<8?' w1':''}">Son gün ${E(dt(j.deadline))}</span>`:''}${x}</span></button>`;
+const pick=()=>live().filter(j=>!j.noscore);
+const vis=()=>{const q=$('q').value.trim().toLocaleLowerCase('tr');return live().filter(j=>(f=='hepsi'?!j.noscore||q:(j.region||'tr')==f)&&(low||q||j.noscore||score(j)>=70)&&(!q||[j.title,j.company,j.city,...(j.asks||[])].join(' ').toLocaleLowerCase('tr').includes(q))).sort((a,b)=>score(b)-score(a)||String(b.posted).localeCompare(String(a.posted)))};
+const item=(j,x='')=>`<button class="li" data-o="${E(j.id)}"><b>${j.manual||j.noscore?'':score(j)}</b><span><strong>${E(j.title)}</strong><span class="m">${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</span>${j.block?'<span class="tag w1">Engel var</span>':''}${j.region=='vize'?'<span class="tag w1">Taşınma gerekir</span>':''}${j.risky?'<span class="tag w1">Riskli işaret</span>':''}${j.firstSeen==today()?'<span class="tag">Bugün geldi</span>':''}${j.deadline?`<span class="tag${gap(today(),j.deadline)<8?' w1':''}">Son gün ${E(dt(j.deadline))}</span>`:''}${x}</span></button>`;
 function jobsV(){
- const all=live().sort((a,b)=>score(b)-score(a)),v=vis(),lowN=live().filter(j=>score(j)<70).length;
- let c=v.find(j=>j.id==sel)||all.find(j=>j.id==sel)||v[0]||all[0];
+ const all=pick().sort((a,b)=>score(b)-score(a)),v=vis(),lowN=pick().filter(j=>score(j)<70).length;
+ let c=v.filter(j=>!j.noscore).find(j=>j.id==sel)||all.find(j=>j.id==sel)||all[0];
  $('read').innerHTML=c?`<div class="n">${score(c)}</div><div><h2>${E(c.title)}</h2><p>${E([c.company,c.city].filter(Boolean).join(', '))}</p><p class="m">${E(c.block||c.why||'')}</p></div><div class="row a"><button class="pri" data-o="${E(c.id)}">${'Detayı aç'}</button>${all.length>1?'<button data-s="-1">Önceki</button><button data-s="1">Sonraki</button>':''}</div>`
  :`<div class="n">0</div><div><h2>${got.jobs?'Bekleyen ilan yok':err?'Verilere ulaşılamadı':'İlanlar yükleniyor'}</h2><p class="m">${E(err||(got.jobs?'Yeni tarama gelince ilanlar burada sıralanır.':''))}</p></div>`;
  const seen={};$('scale').innerHTML='<div class="zone"><b>70 üstü</b></div>'+Array.from({length:21},(_,i)=>`<i style="left:${i*5}%;height:${i%2?8:14}px"></i>`).join('')+[0,50,70,100].map(n=>`<span style="left:${n}%;${n==0?'transform:none':n==100?'transform:translateX(-100%)':''}">${n}</span>`).join('')+all.map(j=>{const s=score(j),k=seen[s]=(seen[s]||0)+1;return `<button data-p="${E(j.id)}" class="${j==c?'on':''}" style="left:${s}%;height:${j==c?64:Math.max(18,46-k*9)}px" aria-label="${E(j.title)}, ${s} puan"></button>`}).join('');
@@ -45,16 +46,16 @@ function srcV(){
 function dlgV(){
  const j=jobs.find(x=>x.id==open);if(!j)return;const s=st[j.id]||{},L=a=>`<ul>${(a||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>`,u=url(j.url),let_=s.letter||j.letter;
  $('dbody').innerHTML=`<div><h2 id="dt">${E(j.title)}</h2><p>${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</p><p class="m">${E([j.exp,j.posted&&'Yayın '+dt(j.posted),j.deadline&&'Son başvuru '+dt(j.deadline),j.source].filter(Boolean).join('. '))}</p></div>
- ${j.block?`<p class="warn"><b>Engel:</b> ${E(j.block)}</p>`:''}${j.region=='vize'?'<p class="warn">Bu iş için o ülkeye taşınman gerekir. Vize garanti değildir. Kimseye vize, evrak veya danışmanlık parası gönderme.</p>':''}${j.trust?`<p><b>Sahte ilan testi:</b> ${E(j.trust)}</p>`:''}
+ ${j.block?`<p class="warn"><b>Engel:</b> ${E(j.block)}</p>`:''}${j.region=='vize'?'<p class="warn">Bu iş için o ülkeye taşınman gerekir. Vize garanti değildir. Kimseye vize, evrak veya danışmanlık parası gönderme.</p>':''}${j.trust?`<p><b>Güven kontrolü:</b> ${E(j.trust)}</p>`:''}
  <div class="row">${u?`<a class="btn pri" target="_blank" rel="noopener" href="${E(u)}">İlana git</a>`:''}<select id="dst" aria-label="Durum" style="width:auto;flex:1">${Object.entries(ST).map(([k,n])=>`<option value="${k}"${k==S(j)?' selected':''}>${n}</option>`).join('')}</select></div><p class="m" id="dmsg" role="status" style="margin-top:-12px"></p>
- <div${j.manual?' hidden':''}><h3>Uyum ${score(j)} / 100</h3>${Object.entries(PM).map(([k,[n,m]])=>{const v=+j.parts?.[k]||0;return `<div class="pt"><span>${n}</span><u><i style="width:${v/m*100}%"></i></u><span class="m">${v} / ${m}</span></div>`}).join('')}</div>
+ <div${j.manual||j.noscore?' hidden':''}><h3>Uyum ${score(j)} / 100</h3>${Object.entries(PM).map(([k,[n,m]])=>{const v=+j.parts?.[k]||0;return `<div class="pt"><span>${n}</span><u><i style="width:${v/m*100}%"></i></u><span class="m">${v} / ${m}</span></div>`}).join('')}</div>
  ${j.fits?.length?`<div><h3>Uyan</h3>${L(j.fits)}</div>`:''}${j.gaps?.length?`<div><h3>Eksik veya sınırda</h3>${L(j.gaps)}</div>`:''}${j.check?`<p class="m">${E(j.check)}</p>`:''}
  <div><h3>Ön yazı</h3><textarea id="dl" rows="8" aria-label="Ön yazı" placeholder="Ön yazını buraya yaz veya yapıştır">${E(let_||'')}</textarea><div class="row" style="margin-top:8px"><button data-copy>Ön yazıyı kopyala</button><button data-write>Claude için istem kopyala</button></div></div>
  ${j.bullets?.length?`<div><h3>CV’nde öne çıkar</h3>${L(j.bullets)}</div>`:''}${j.talk?`<div><h3>Mülakatta eksiğini anlat</h3><p>${E(j.talk)}</p></div>`:''}
  <div><h3>Notların</h3><textarea id="dnote" rows="4" placeholder="Görüştüğün kişi, tarih, maaş">${E(s.note||'')}</textarea></div>`;
 }
 const say=t=>{const e=$('dmsg');if(e)e.textContent=t};
-const save=(id,o)=>{st[id]={...(st[id]||{}),...o,updatedAt:today()};say(Store.saveState(st)?'Kaydedildi':'Kaydedilemedi. Tarayıcı depolaması kapalı olabilir.')};
+const save=(id,o)=>{st[id]={...(st[id]||{}),...o,updatedAt:today(),ts:Date.now()};later();say(Store.saveState(st)?'Kaydedildi':'Kaydedilemedi. Tarayıcı depolaması kapalı olabilir.')};
 let nt;const flush=()=>{if(nt){clearTimeout(nt);nt=0;if(open&&$('dnote'))save(open,{note:$('dnote').value,letter:$('dl').value})}};
 const show=id=>{open=id;dlgV();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const all=()=>{jobsV();appsV();mkV();srcV()};
@@ -64,7 +65,7 @@ $('q').oninput=jobsV;$('dx').onclick=()=>$('dlg').close();$('dlg').addEventListe
 $('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.o)show(d.o);else if(d.p){sel=d.p;jobsV()}else if(d.f){f=d.f;sel=null;jobsV()}else if('low'in d){low=!low;jobsV()}
- else if(d.s){const a=live().sort((x,y)=>score(y)-score(x)),i=Math.max(0,a.findIndex(j=>j.id==sel));sel=a[(i+ +d.s+a.length)%a.length].id;jobsV();document.querySelector(`[data-s="${d.s}"]`)?.focus()}
+ else if(d.s){const a=pick().sort((x,y)=>score(y)-score(x)),i=Math.max(0,a.findIndex(j=>j.id==sel));sel=a[(i+ +d.s+a.length)%a.length].id;jobsV();document.querySelector(`[data-s="${d.s}"]`)?.focus()}
  else if('copy'in d){try{await navigator.clipboard.writeText($('dl').value);b.textContent='Kopyalandı'}catch{b.textContent='Metni seçip kopyala'}}
  else if('write'in d){const j=jobs.find(x=>x.id==open);const t=`Aşağıdaki adayın ağzından bu ilan için 130-160 kelimelik, doğal bir ön yazı yaz. İlan İngilizce ise İngilizce yaz. Yalnız profilde geçen gerçekleri kullan, eksik beceriyi varmış gibi yazma.\n\nADAY\n${prof.text}\n\nİLAN\n${j.title}, ${j.company}, ${j.city||''}\n${j.text||''}`;try{await navigator.clipboard.writeText(t);b.textContent='İstem kopyalandı, Claude’a yapıştır'}catch{b.textContent='Kopyalanamadı'}}
 });
@@ -73,10 +74,18 @@ $('dlg').addEventListener('input',e=>{if(e.target.id=='dnote'||e.target.id=='dl'
 $('addf').onsubmit=e=>{e.preventDefault();const id='el-'+Date.now().toString(36),j={id,title:$('at').value.trim(),company:$('ac').value.trim(),url:$('au').value.trim(),source:'Kendin ekledin',region:'tr',manual:true,parts:{},firstSeen:today(),lastSeen:today()};own.push(j);jobs.push(j);Store.saveOwn(own);save(id,{status:'basvurdum',appliedAt:today()});e.target.reset();all()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,state:st,own})],{type:'application/json'}));a.download='is-arama-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||typeof d.state!='object'||!Array.isArray(d.own))throw 0;st={...st,...d.state};const ids=new Set(own.map(j=>j.id));d.own.filter(j=>j&&j.id&&!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)});Store.saveState(st);Store.saveOwn(own);all();$('bmsg').textContent='Yedek yüklendi'}catch{$('bmsg').textContent='Bu dosya bir panel yedeği değil.'}e.target.value=''};
-function start(d,demo){Store.demo=demo;own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;$('demo').hidden=!demo;route();all()}
+let lt=0,busy=false;const later=()=>{if(Sync.token&&!Store.demo){clearTimeout(lt);lt=setTimeout(syncNow,2500)}};
+const smsg=t=>$('smsg').textContent=t;
+async function syncNow(){if(!Sync.token||Store.demo||busy)return;busy=true;clearTimeout(lt);smsg('Eşitleniyor');try{for(let i=0;;i++){const r=await Sync.pull();if(r){st=Sync.merge(st,r.state||{});const ids=new Set(own.map(j=>j.id));(r.own||[]).filter(j=>!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)})}
+ const now=JSON.stringify([st,own]);if(r&&now==JSON.stringify([r.state,r.own]))break;try{await Sync.push({state:st,own});break}catch(e){if(e.status!=409||i>2)throw e}}Store.saveState(st);Store.saveOwn(own);if(!open)all();smsg('Eşitlendi '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}catch(e){smsg(e.status==401||e.status==403?'GitHub anahtarı geçersiz veya yetkisi yok.':'Eşitlenemedi, notların bu cihazda duruyor.')}busy=false;syncUI()}
+const syncUI=()=>{$('sform').hidden=!!Sync.token||Store.demo;$('sbtn').hidden=!Sync.token};
+$('sform').onsubmit=async e=>{e.preventDefault();smsg('Bağlanıyor');try{await Sync.connect($('stok').value.trim());$('stok').value='';await syncNow()}catch{Sync.forget();smsg('Bağlanamadı. Anahtarı ve depo iznini kontrol et.')}syncUI()};
+$('snow').onclick=syncNow;$('soff').onclick=()=>{Sync.forget();smsg('Bu cihazda eşitleme kapatıldı.');syncUI()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')syncNow()});
+function start(d,demo){Store.demo=demo;own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;$('demo').hidden=!demo;route();all();syncUI()}
 const demo=async()=>start(await(await fetch('data/demo.json')).json(),true);
 $('gdemo').onclick=()=>demo().catch(()=>$('gmsg').textContent='Örnek veri açılamadı.');
 (async()=>{const box=await Store.box();if(!box){$('gmsg').textContent='Henüz kendi verin toplanmamış. Örnek verilerle gezebilirsin.';return}
  $('gmsg').textContent='Veriler şifreli. Açmak için parolanı gir.';$('gform').hidden=false;
- $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const d=await Store.open(box,$('pw').value);$('pw').value='';start(d,false)}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
+ $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const d=await Store.open(box,$('pw').value);const p=$('pw').value;$('pw').value='';start(d,false);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
 }

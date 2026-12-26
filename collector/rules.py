@@ -31,6 +31,16 @@ def has(term, text):
     return re.search(rf"(?<!\w){re.escape(fold(term))}(?!\w)", fold(text)) is not None
 
 
+NEGATED = re.compile(r"(şart|zorunlu|gerekli) değil|gerekmez|gerekmiyor|aranmaz|aranmamaktadır|not (required|necessary)|no [\w ]{0,20}(required|needed)", re.I)
+PREFERRED = re.compile(r"tercih|artı|avantaj|preferred|nice to have|a plus|bonus|ideally", re.I)
+
+
+def asked(words, sentences):
+    """Beceri isteniyorsa 1, yalnız tercihse 0.5, istenmiyorsa 0 döndürür."""
+    hit = [s for s in sentences if any(has(w, s) for w in words) and not NEGATED.search(s)]
+    return 0 if not hit else 0.5 if all(PREFERRED.search(s) for s in hit) else 1
+
+
 def experience(job, text):
     years = (job.get("enrichment") or {}).get("experience_years_min")
     if isinstance(years, (int, float)):
@@ -70,7 +80,6 @@ def reject(job, text, region, profile):
 def score(job, text, region, profile):
     """Her parçanın puanını, uyan ve eksik maddeleri açıklamasıyla döndürür."""
     fits, gaps, parts = [], [], {}
-    blob = f"{job.get('title', '')} {text} {' '.join(job.get('skills') or [])}"
 
     if any(has(d, text) for d in profile["degrees"]):
         parts["bolum"] = 25
@@ -81,10 +90,12 @@ def score(job, text, region, profile):
     else:
         parts["bolum"] = 14
 
-    asks = [name for name, words in profile["skill_words"].items() if any(has(w, blob) for w in words)]
+    sentences = [job.get("title", "")] + re.split(r"(?<=[.;!?•·])\s+|\n+", text)
+    weight = {name: asked(words, sentences) for name, words in profile["skill_words"].items()}
+    asks = [name for name, w in weight.items() if w]
     own = [a for a in asks if a in profile["skills"]]
-    missing = [a for a in asks if a not in profile["skills"]]
-    parts["beceri"] = round(8 + 22 * len(own) / len(asks)) if asks else 12
+    missing = [a + (" (tercih)" if weight[a] < 1 else "") for a in asks if a not in profile["skills"]]
+    parts["beceri"] = round(8 + 22 * sum(weight[a] for a in own) / sum(weight[a] for a in asks)) if asks else 12
     if own:
         fits.append("Sende olan beceriler: " + ", ".join(own))
     if missing:
@@ -111,6 +122,15 @@ def score(job, text, region, profile):
     elif ENGINEER_ONLY.search(text):
         block = "Mühendislik diploması şart olabilir. Metni kontrol et."
     return {"parts": parts, "fits": fits, "gaps": gaps, "asks": asks, "block": block, "years": years}
+
+
+def verdict(job, signs):
+    """Yurt dışı ilanı için kısa karar. Resmî başvuru sistemi en güçlü işarettir, kesin kanıt değildir."""
+    if signs:
+        return "Riskli olabilir. " + "; ".join(signs) + "."
+    if job.get("source_type") in ("ats", "company"):
+        return f"İyi işaret: ilan şirketin kendi başvuru sisteminden geliyor ({job.get('source')}). Yine de şirketi kendin ara."
+    return "Kontrol et: ilan bir toplayıcı siteden geliyor. Şirketin kendi kariyer sayfasında da durduğunu doğrula."
 
 
 def risk(job, text):

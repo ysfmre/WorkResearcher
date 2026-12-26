@@ -36,9 +36,18 @@ python make_demo.py
 python -m http.server -d site
 ```
 
-## Veri kaynağı
+## Veri kaynakları
 
-İlanlar [freehire](https://freehire.me/docs/api) herkese açık API'sinden gelir. Anahtarsız kullanım kişisel ve ticari olmayan işler içindir. Bu yüzden gerçek ilanlar herkese açık gösterilmez, açık demo yalnız kurgu veri içerir. LinkedIn veya Kariyer.net sayfaları kazınmaz.
+- [freehire](https://freehire.me/docs/api): anahtarsız kullanım kişisel ve ticari olmayan işler içindir. Bu yüzden gerçek ilanlar şifreli durur, açık demo yalnız kurgu veri içerir.
+- Techcareer ve Youthall: liste sayfaları ve ilanların schema.org kaydı, saniyede en fazla bir istekle.
+- Kariyer Kapısı RSS: kamu ilanları, puansız listelenir.
+
+LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
+
+## Bildirim ve eşitleme
+
+- 70 puan üstü yeni ilan çıkınca depodaki "Yeni ilan bildirimleri" kaydına yorum düşer, GitHub sana mail atar. Yorumda yalnız sayı ve en yüksek puan yazar.
+- Cihazlar arası eşitleme isteğe bağlıdır. Yalnız bu depoya **Contents: Read and write** izni olan bir fine-grained token ister. Durum ve notlar panel parolasıyla şifrelenip `durum` dalına yazılır.
 
 ## Sınırlar
 

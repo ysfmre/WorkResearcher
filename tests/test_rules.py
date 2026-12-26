@@ -3,7 +3,7 @@ import pathlib
 
 import pytest
 
-from collector import crypto, rules, run
+from collector import crypto, rules, run, sources as extra
 
 P = json.loads((pathlib.Path(__file__).parent.parent / "config" / "profile.example.json").read_text("utf-8"))
 
@@ -98,3 +98,42 @@ def test_kopya_ilanlar():
     b = {**a, "company": "Securitas Güvenlik", "text": "kısa"}
     g = {**a, "company": "Firma gizli"}
     assert run.dedupe([b, a]) == [a] and len(run.dedupe([g, {**g}])) == 2
+
+
+def test_istenmeyen_ve_tercih_edilen_beceri():
+    j, _ = conv(description="Python bilen. SAP bilgisi şart değil. Tableau tercih sebebidir.")
+    assert "SAP" not in j["asks"] and "Python" in j["asks"] and any("Tableau (tercih)" in g for g in j["gaps"])
+
+
+def test_son_basvuru_tarihi():
+    assert extra.deadline("Son başvuru tarihi: 23.01.2027") == "2027-01-23"
+    assert extra.deadline("Başvuru bitiş tarihi 5 Şubat 2027") == "2027-02-05"
+    assert extra.deadline("Kuruluş tarihi 01.01.1990") == ""
+
+
+LD = '<script type="application/ld+json">{"@graph":[{"@type":"JobPosting","title":"Veri Analisti","hiringOrganization":{"name":"Örnek"},"jobLocation":{"address":{"addressLocality":"İzmir"}},"description":"&lt;p&gt;SQL&lt;/p&gt;","datePosted":"2026-12-26","validThrough":"2027-01-20T00:00"}]}</script>'
+
+
+def test_liste_kaynagi():
+    src = {"name": "Örnek", "list": "https://x.test/jobs?p={n}", "pages": 5, "link": r'href="(/jobs/detail/[^"?#]+)'}
+    page = '<a href="/jobs/detail/veri-analisti-1">a</a><a href="/jobs/detail/garson-2">b</a>'
+    asked = []
+    get = lambda u: asked.append(u) or (LD if "detail" in u else page)
+    out, seen, _ = extra.listed(src, ["veri"], set(), get, 0)
+    (region, raw), = out.values()
+    j, _ = run.convert("örnek-1", region, raw, P, "2026-12-27")
+    assert seen == 2 and j["deadline"] == "2027-01-20" and j["city"] == "İzmir" and j["url"].endswith("analisti-1") and "SQL" in j["asks"]
+    assert len(asked) == 3
+    with pytest.raises(ValueError):
+        extra.listed(src, ["veri"], set(), lambda u: "<html></html>", 0)
+
+
+def test_kamu_akisi():
+    rss = "<rss><channel>" + "".join(f"<item><title>{t}</title><link>https://k.test/{i}</link><pubDate>Sat, 26 Dec 2026 10:00:00 +0300</pubDate></item>" for i, t in enumerate(["Uzman Yardımcısı Alımı", "Avukat Alımı"])) + "</channel></rss>"
+    out, seen = extra.public_feed({"name": "K", "feed": "x", "exclude": ["avukat"]}, P, "2026-12-27", lambda u: rss)
+    assert seen == 2 and [j["title"] for j in out] == ["Uzman Yardımcısı Alımı"] and out[0]["posted"] == "2026-12-26"
+
+
+def test_resmi_kaynak_karari():
+    assert "İyi işaret" in rules.verdict({"source_type": "ats", "source": "lever"}, [])
+    assert "Kontrol et" in rules.verdict({"source_type": "aggregator"}, [])

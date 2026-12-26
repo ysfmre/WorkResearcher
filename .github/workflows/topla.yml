@@ -10,6 +10,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 concurrency:
   group: panel
   cancel-in-progress: false
@@ -23,23 +24,33 @@ jobs:
       PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
       PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - name: İlanları topla
-        if: ${{ github.event_name != 'push' && env.PANEL_PASSWORD != '' && env.PROFILE_JSON != '' }}
+        id: tara
+        if: ${{ env.PANEL_PASSWORD != '' && env.PROFILE_JSON != '' }}
         run: python -m collector.run
       - name: Şifreli veriyi kaydet
-        if: ${{ github.event_name != 'push' }}
         run: |
           git config user.name "panel-bot"
           git config user.email "panel-bot@users.noreply.github.com"
           git add -A site/data
-          git diff --cached --quiet || (git commit -m "Veri: günlük tarama" && git push)
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          git diff --cached --quiet || (git commit -m "Veri: günlük tarama" && git pull --rebase -q && git push)
+      - name: Güçlü yeni ilan varsa haber ver
+        if: ${{ github.event_name == 'schedule' && steps.tara.outputs.strong > 0 }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="Yeni ilan bildirimleri"
+          N=$(gh issue list --state open --search "$T in:title" --json number -q '.[0].number')
+          [ -n "$N" ] || N=$(gh issue create --title "$T" --body "Tarama 70 puan üstü yeni ilan bulunca buraya yorum düşer. İlan ayrıntısı yazılmaz." | grep -oE '[0-9]+$')
+          gh issue comment "$N" --body "@${{ github.repository_owner }} ${{ steps.tara.outputs.strong }} yeni güçlü ilan var, en yüksek puan ${{ steps.tara.outputs.best }}. Paneli aç: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

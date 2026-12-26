@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import crypto, rules
+from . import crypto, rules, sources as extra
 
 API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -79,9 +79,9 @@ def convert(slug, region, job, profile, today):
         "city": job.get("location") or ", ".join(job.get("cities") or []),
         "mode": {"remote": "uzaktan", "hybrid": "hibrit", "onsite": "ofis"}.get(job.get("work_mode"), ""),
         "exp": "Belirtilmemiş" if y is None else "Yeni mezuna açık" if y == 0 else f"En az {y:g} yıl",
-        "why": (s["fits"] or s["gaps"] or [""])[0], "url": f"https://freehire.me/jobs/{slug}",
-        "posted": (job.get("posted_at") or "")[:10], "deadline": "", "source": job.get("source", ""), "region": region,
-        "trust": "; ".join(signs) or ("Otomatik işaret bulunmadı. Şirketi ve ilanı kendi sitesinden doğrula." if region != "tr" else ""),
+        "why": (s["fits"] or s["gaps"] or [""])[0], "url": job.get("url") if job.get("url", "").startswith("https://") else f"https://freehire.me/jobs/{slug}",
+        "posted": (job.get("posted_at") or "")[:10], "deadline": job.get("deadline") or extra.deadline(text), "source": job.get("source", ""), "region": region,
+        "trust": rules.verdict(job, signs) if signs or region != "tr" else "",
         "risky": bool(signs), "text": text[:3000], "firstSeen": today, "lastSeen": today,
     }, None
 
@@ -117,6 +117,24 @@ def merge(old, new, today):
     return list(jobs.values()), fresh
 
 
+def stop(msg):
+    """Hatayı GitHub'da görünür kılar. Mesaja parola veya profil içeriği yazılmaz."""
+    print(f"::error title=Tarama durdu::{msg}")
+    sys.exit(1)
+
+
+def load_profile(path):
+    raw = os.environ.get("PROFILE_JSON", "").strip() or pathlib.Path(path).read_text("utf-8")
+    base = json.loads((ROOT / "config" / "profile.example.json").read_text("utf-8"))
+    try:
+        mine = json.loads(raw.lstrip("\ufeff").replace("\u00a0", " "))
+    except ValueError as e:
+        stop(f"PROFILE_JSON okunamadı (satır {e.lineno}, sütun {e.colno}). Dosyanın tamamını yeniden yapıştır; {{ ile başlayıp }} ile bitmeli.")
+    if not isinstance(mine, dict):
+        stop("PROFILE_JSON bir { } nesnesi olmalı.")
+    return {**base, **mine}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=str(ROOT / "config" / "profile.json"))
@@ -124,16 +142,38 @@ def main():
     a = ap.parse_args()
     password = os.environ.get("PANEL_PASSWORD", "")
     if len(password) < 12:
-        sys.exit("PANEL_PASSWORD ortam değişkeni en az 12 karakter olmalı.")
-    profile = json.loads(os.environ.get("PROFILE_JSON") or pathlib.Path(a.profile).read_text("utf-8"))
+        stop("PANEL_PASSWORD en az 12 karakter olmalı. GitHub'da bu değeri daha uzun bir parolayla güncelle.")
+    profile = load_profile(a.profile)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
     today = now.date().isoformat()
-    old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() else {"jobs": [], "runs": []}
+    try:
+        old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() else {"jobs": [], "runs": []}
+    except Exception:
+        stop("Eski veri bu parolayla açılamadı. Parolayı değiştirdiysen site/data/panel.enc.json dosyasını sil.")
+    known = {j["url"] for j in old["jobs"]}
 
     found, failed, unread = collect(json.loads(pathlib.Path(a.searches).read_text("utf-8")))
-    if not found:
-        sys.exit("Hiç ilan okunamadı, eski veri korunuyor. " + "; ".join(failed[:5]))
-    kept, dropped, sources = [], {}, {}
+    kept, dropped, sources, status = [], {}, {}, []
+    if failed:
+        status.append({"name": "freehire", "status": "Kısmen okundu" if found else "Açılmadı", "note": f"{len(failed)} arama başarısız ({failed[0].split(': ')[1]})"})
+    conf = json.loads((ROOT / "config" / "sources.json").read_text("utf-8"))
+    for src in conf["listed"]:
+        try:
+            more, seen, info = extra.listed(src, conf["wanted"], known)
+            found.update(more)
+            status.append({"name": src["name"], "status": "Okundu", "note": f"{seen} ilan listelendi, {len(more)} yeni ilanın ayrıntısı okundu" + (f"; {info}" if info else "")})
+        except Exception as e:
+            status.append({"name": src["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip() if not isinstance(e, ValueError) else str(e)[:80]})
+    public = []
+    try:
+        public, seen = extra.public_feed(conf["public"], profile, today)
+        status.append({"name": conf["public"]["name"], "status": "Okundu", "fit": len(public), "note": f"{seen} kamu ilanı tarandı"})
+    except Exception as e:
+        status.append({"name": conf["public"]["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip()})
+    for x in status:
+        print(f"::notice title={x['name']}::{x['status']}. {x['note']}")
+    if not found and not public:
+        stop("Hiçbir kaynaktan ilan okunamadı, eski veri korunuyor.")
     for slug, (region, job) in found.items():
         item, why = convert(slug, region, job, profile, today)
         src = sources.setdefault(job.get("source") or "bilinmiyor", {"seen": 0, "fit": 0})
@@ -144,18 +184,23 @@ def main():
         else:
             dropped[why] = dropped.get(why, 0) + 1
     kept = dedupe(kept)
-    jobs, fresh = merge(old["jobs"], kept, today)
+    jobs, fresh = merge(old["jobs"], kept + public, today)
+    before = {j["id"] for j in old["jobs"]}
+    top = [s for s in (min(sum(j["parts"].values()), 45) if j["block"] else sum(j["parts"].values()) for j in jobs if j["id"] not in before and not j.get("noscore")) if s >= 70]
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"strong={len(top)}\nbest={max(top, default=0)}\n")
     note = f"{len(found)} ilan okundu, {len(kept)} uygun, {fresh} yeni. Elenen: " + (", ".join(f"{k} {v}" for k, v in sorted(dropped.items())) or "yok") + "."
     if unread:
         note += f" {unread} sonuç okunmadan kaldı."
     if failed:
         note += f" {len(failed)} arama başarısız."
     run = {"id": now.strftime("%Y-%m-%d-%H%M"), "at": now.strftime("%Y-%m-%dT%H:%M"), "note": note,
-           "sources": [{"name": k, "status": "Okundu", "fit": v["fit"], "note": f"{v['seen']} ilan tarandı"} for k, v in sorted(sources.items(), key=lambda x: -x[1]["fit"])]}
+           "sources": [{"name": k, "status": "Okundu", "fit": v["fit"], "note": f"{v['seen']} ilan tarandı"} for k, v in sorted(sources.items(), key=lambda x: -x[1]["fit"])] + status}
     data = {"profile": {"skills": profile["skills"], "text": profile["summary"]}, "jobs": jobs, "runs": ([run] + old["runs"])[:20]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(crypto.encrypt(data, password)), "utf-8")
-    print(note)
+    print(f"::notice title=Tarama bitti::{note}")
 
 
 if __name__ == "__main__":

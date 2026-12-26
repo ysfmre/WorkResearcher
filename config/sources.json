@@ -1,0 +1,9 @@
+{
+  "wanted": ["veri", "data", "analist", "analyst", "analiti", "is zeka", "zekas", "yapay zeka", "otomasyon", "raporlama", "surec", "planlama", "erp", "sap ", "crm", "proje", "uzman yardimcisi", "yeni mezun", "trainee", "business intelligence", "power bi"],
+  "listed": [
+    {"name": "Techcareer", "list": "https://www.techcareer.net/jobs?jobs%5Bpage%5D={n}", "first": 0, "pages": 10, "link": "href=\"((?:https://www\\.techcareer\\.net)?/jobs/detail/[^\"?#]+)"},
+    {"name": "Youthall", "list": "https://www.youthall.com/tr/jobs/?page={n}", "first": 1, "pages": 2, "link": "href=\"((?:https://www\\.youthall\\.com)?/tr/[A-Za-z0-9_.-]+/[a-z0-9-]+_\\d+/?)\""}
+  ],
+  "public": {"name": "Kariyer Kapısı", "feed": "https://kariyerkapisi.gov.tr/rss",
+    "exclude": ["doktor", "hekim", "tabip", "avukat", "sürekli işçi", "geçici işçi", "güvenlik görevlisi", "koruma", "subay", "astsubay", "er", "erbaş", "öğretim", "akademik", "mühendis", "psikolog", "gemi", "ihale", "hemşire", "pilot"]}
+}

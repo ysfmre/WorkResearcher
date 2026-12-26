@@ -52,7 +52,7 @@
   {
    "parts": {
     "bolum": 25,
-    "beceri": 23,
+    "beceri": 26,
     "deneyim": 21,
     "sehir": 10,
     "dil": 8
@@ -62,7 +62,7 @@
     "Sende olan beceriler: SQL, Jira"
    ],
    "gaps": [
-    "Sende görünmeyenler: ERP"
+    "Sende görünmeyenler: ERP (tercih)"
    ],
    "asks": [
     "SQL",
@@ -239,7 +239,7 @@
    "deadline": "",
    "source": "örnek",
    "region": "uzak",
-   "trust": "Otomatik işaret bulunmadı. Şirketi ve ilanı kendi sitesinden doğrula.",
+   "trust": "Kontrol et: ilan bir toplayıcı siteden geliyor. Şirketin kendi kariyer sayfasında da durduğunu doğrula.",
    "risky": false,
    "text": "Remote worldwide. n8n, Python, SQL. Related field.",
    "firstSeen": "2026-12-27",
@@ -276,7 +276,7 @@
    "deadline": "",
    "source": "örnek",
    "region": "uzak",
-   "trust": "Görüşme yalnız Telegram veya WhatsApp üzerinden olabilir",
+   "trust": "Riskli olabilir. Görüşme yalnız Telegram veya WhatsApp üzerinden olabilir.",
    "risky": true,
    "text": "SQL and Tableau. Contact us on Telegram for the interview.",
    "firstSeen": "2026-12-27",
@@ -315,7 +315,7 @@
    "deadline": "",
    "source": "örnek",
    "region": "vize",
-   "trust": "Otomatik işaret bulunmadı. Şirketi ve ilanı kendi sitesinden doğrula.",
+   "trust": "Kontrol et: ilan bir toplayıcı siteden geliyor. Şirketin kendi kariyer sayfasında da durduğunu doğrula.",
    "risky": false,
    "text": "Power BI, SQL, Azure. We offer visa sponsorship and relocation support.",
    "firstSeen": "2026-12-27",
