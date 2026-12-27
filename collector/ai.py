@@ -21,9 +21,9 @@ SCORE = """Sen seçici bir işe alım uzmanısın. Adayın bu ilandaki şansın�
 {"parts":{"bolum":0-25,"beceri":0-30,"deneyim":0-25,"dil":0-10},"why":"adaya 'sen' diye tek cümle","fits":["en çok 3"],"gaps":["en çok 3"],"block":"adayın kesin karşılamadığı zorunlu şart varsa tek cümle, yoksa boş"}
 Kurallar:
 - Türkçe yaz. Çoğu ilan 45-75 arasında kalır; 85 üstü yalnız neredeyse her zorunlu şart karşılanınca.
-- Aday Haziran 2026'da MEZUN oldu, öğrenci değil. Yalnız öğrenciye açık veya zorunlu staj ilanlarında block doldur.
+- %DURUM%
 - bolum: ilanda adayın bölümü adıyla yazıyorsa 25, yakın bölüm 17, yazmıyorsa 14.
-- beceri: ilanın istediği ana araç ve bilgilerin kaçta kaçı adayda var, ona göre ver. Adayda olmayan ana teknoloji varsa en çok 16. İş veri, yapay zekâ, iş analizi, BI, süreç, ERP veya planlama değilse en çok 8.
+- beceri: ilanın istediği ana araç ve bilgilerin kaçta kaçı adayda var, ona göre ver. Adayda olmayan ana teknoloji varsa en çok 16. İş şu alanlardan değilse en çok 8: %HEDEF%.
 - deneyim: yeni mezuna açık 25, 1 yıl 21, belirtilmemiş 17, 2 yıl 14, 3 yıl 8, fazlası 0. Eğitmenlik veya uzmanlık geçmişi isteniyorsa 0.
 - dil: belirtilmemiş 8, C1 veya akıcı İngilizce isteniyorsa en çok 4.
 - fits ve gaps yalnız ilanda geçen şartlara dayansın. Adayda olmayan deneyimi varmış gibi yazma.
@@ -33,7 +33,7 @@ LETTER = """Aday için başvuru paketi hazırla. Yalnız JSON döndür:
 {"letter":"","bullets":["CV'de öne çıkarılacak 3 madde"],"talk":"en önemli eksiğin mülakatta nasıl anlatılacağı, 2 cümle"}
 letter kuralları:
 - 130-160 kelime, adayın ağzından, sade ve doğal. İlan İngilizce ise İngilizce, değilse Türkçe. bullets ve talk her zaman Türkçe.
-- Aday Haziran 2026'da MEZUN oldu. Öğrenci olduğunu asla yazma.
+- %DURUM%
 - Yalnız ADAY bölümündeki gerçekleri kullan. Yeni proje, sayı, yıl, görev veya araç uydurma. Stajı tam zamanlı deneyim gibi gösterme.
 - İlandaki işle en ilgili 1-2 işi somut anlat. Önemli bir eksiği kısaca ve dürüstçe kabul et.
 - "heyecan duyuyorum", "thrilled", "güçlü", "passion" gibi kalıp övgüler kullanma. Sonda isim yerine [Ad Soyad] yaz.
@@ -66,12 +66,14 @@ def clean(raw):
     return {"parts": {**parts, "sehir": 10}, "why": line(d.get("why"), 240), "fits": many(d.get("fits")), "gaps": many(d.get("gaps")), "block": line(d.get("block"), 240)}
 
 
-def clean_letter(raw, facts):
+def clean_letter(raw, facts, student=False):
     """Ön yazıyı denetler: öğrenci demesin, mezuniyeti geçsin, kaynakta olmayan sayı kullanmasın."""
     d = json.loads(raw)
     text = line(d["letter"], 2500)
     known = set(re.findall(r"\d+", facts))
-    if AS_STUDENT.search(text) or not re.search(r"mezun|graduat", text, re.I):
+    if student and re.search(r"mezunuyum|mezun oldum|mezunu olarak|\bgraduated\b|as a graduate", text, re.I):
+        raise ValueError("mezun gibi gösteriyor")
+    if not student and (AS_STUDENT.search(text) or not re.search(r"mezun|graduat", text, re.I)):
         raise ValueError("öğrenci gibi gösteriyor")
     if not 90 <= len(text.split()) <= 230:
         raise ValueError("uzunluk")
@@ -101,9 +103,17 @@ def settle(j, profile):
     j["block"] = j.get("block") or base["block"]
 
 
+def prompt(template, profile):
+    if profile.get("student"):
+        state = f"Aday halen üniversite ÖĞRENCİSİ, {profile.get('graduates', '')} mezun olacak. Mezun gibi yazma. Staj ve öğrenciye açık işler uygundur; hemen tam zamanlı başlamayı ve diplomayı şart koşan ilanda block doldur."
+    else:
+        state = "Aday Haziran 2026'da MEZUN oldu, öğrenci değil; öğrenci olduğunu asla yazma. Yalnız öğrenciye açık veya zorunlu staj ilanı adaya uygun değildir, block doldur."
+    return template.replace("%DURUM%", state).replace("%HEDEF%", profile.get("target", "veri, yapay zekâ, iş analizi, BI, süreç, ERP, planlama"))
+
+
 def about(j, profile):
     info = {k: j.get(k) for k in ("title", "company", "city", "mode", "exp", "text")}
-    me = f"{anonymous(profile['summary'])}\nBeceriler: {', '.join(profile['skills'])}\nUygun şehirler: {', '.join(profile['cities'])}, uzaktan\nAskerlik: {'tamam' if profile['military_done'] else 'tecilli'}"
+    me = f"{anonymous(profile['summary'])}\nBeceriler: {', '.join(profile['skills'])}\nUygun şehirler: {', '.join(profile['cities'])}, uzaktan" + ("" if profile.get("no_military") else f"\nAskerlik: {'tamam' if profile['military_done'] else 'tecilli'}")
     return f"\nADAY\n{me}\n\nİLAN\n{json.dumps(info, ensure_ascii=False)}"
 
 
@@ -129,7 +139,7 @@ def improve(jobs, profile, key, limit=120, floor=50, letters=15, ask=call, pause
     done, bad, stop = 0, Counter(), ""
     for j in todo:
         try:
-            j.update(twice(lambda: clean(ask(SCORE + about(j, profile), key, model)), pause), ai=VERSION)
+            j.update(twice(lambda: clean(ask(prompt(SCORE, profile) + about(j, profile), key, model)), pause), ai=VERSION)
             settle(j, profile)
             done += 1
         except urllib.error.HTTPError as e:
@@ -150,7 +160,7 @@ def improve(jobs, profile, key, limit=120, floor=50, letters=15, ask=call, pause
         facts = about(j, profile)
         for m in dict.fromkeys(x for x in (strong, model) if x):
             try:
-                j.update(twice(lambda: clean_letter(ask(LETTER + facts, key, m), facts), pause), letterBy=m)
+                j.update(twice(lambda: clean_letter(ask(prompt(LETTER, profile) + facts, key, m), facts, profile.get("student")), pause), letterBy=m)
                 wrote[m] += 1
                 break
             except urllib.error.HTTPError as e:

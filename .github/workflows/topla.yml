@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["site/data/panel.enc.json"]
+    paths-ignore: ["site/data/**"]
 permissions:
   contents: write
   pages: write
@@ -46,6 +46,7 @@ jobs:
       PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      IKINCI: ${{ secrets.PANEL_PASSWORD_2 != '' && 'var' || '' }}
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ github.ref_name }}" } # sırada beklerken gelen son veriyi al
@@ -57,18 +58,28 @@ jobs:
         id: tara
         if: ${{ env.PANEL_PASSWORD != '' && env.PROFILE_JSON != '' }}
         run: python -m collector.run
+      - name: İkinci profil
+        # Birinci profil bittikten sonra, kalan yüzde 40 payla çalışır. Hatası birinciyi etkilemez.
+        if: ${{ !cancelled() && env.IKINCI == 'var' }}
+        continue-on-error: true
+        env:
+          PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD_2 }}
+          PROFILE_JSON: ${{ secrets.PROFILE_JSON_2 }}
+        run: |
+          [ -n "$PROFILE_JSON" ] || { echo "::warning title=İkinci profil::PROFILE_JSON_2 eklenmemiş."; exit 0; }
+          python -m collector.run --suffix _2 --searches config/searches-2.json --out panel2.enc.json --share 0.4 --only Youthall --no-details
       - name: Şifreli veriyi kaydet
         run: |
           git config user.name "panel-bot"
           git config user.email "panel-bot@users.noreply.github.com"
-          F=site/data/panel.enc.json
-          [ -f "$F" ] && [ -n "$(git status --porcelain "$F")" ] || exit 0
-          cp "$F" "$RUNNER_TEMP/panel.enc.json"
+          D=site/data
+          [ -n "$(git status --porcelain "$D")" ] || exit 0
+          mkdir -p "$RUNNER_TEMP/veri" && cp "$D"/*.enc.json "$RUNNER_TEMP/veri/"
           # Şifreli dosya birleştirilemez: en güncel dala geçip dosyayı üstüne koy
           for n in 1 2 3; do
             git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
-            cp "$RUNNER_TEMP/panel.enc.json" "$F"
-            git add "$F" && git commit -qm "Veri: günlük tarama"
+            cp "$RUNNER_TEMP"/veri/*.enc.json "$D/"
+            git add "$D" && git commit -qm "Veri: günlük tarama"
             git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5
           done

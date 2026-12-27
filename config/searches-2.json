@@ -1,0 +1,28 @@
+[
+ {
+  "region": "tr",
+  "pages": 3,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 14
+  },
+  "queries": [
+   "kalite kontrol ilaç",
+   "kalite güvence ilaç",
+   "ar-ge ilaç",
+   "formülasyon",
+   "mikrobiyoloji",
+   "biyoteknoloji",
+   "moleküler biyoloji",
+   "hücre kültürü",
+   "biyolog",
+   "laboratuvar analisti",
+   "ilaç stajyer",
+   "uzun dönem staj ilaç",
+   "genetik",
+   "biyobenzer",
+   "ruhsatlandırma",
+   "farmakovijilans"
+  ]
+ }
+]

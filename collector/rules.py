@@ -24,6 +24,9 @@ STUDENT = re.compile(r"zorunlu staj|compulsory intern|mandatory intern|pflichtpr
 GRADUATE = re.compile(r"mezun|graduates?\b|graduated", re.I)
 
 
+EARLY = re.compile(r"\bstaj|\binterns?(hip)?\b|öğrenci|\bstudents?\b|part.?time|yarı zamanlı|genç yetenek|mezun olacak|trainee", re.I)
+
+
 def student_only(title, text):
     """Yalnız öğrenciye açık ilanı bulur. Aynı cümle mezunu da kabul ediyorsa saymaz."""
     if re.search(r"zorunlu staj|compulsory|mandatory", title, re.I):
@@ -77,6 +80,10 @@ def reject(job, text, region, profile):
             return "alan dışı"
     if profile.get("wanted_titles") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(title)) for w in profile["wanted_titles"]):
         return "alakasız unvan"
+    if any(has(w, title + " " + text) for w in profile.get("exclude_text", [])):
+        return "alan dışı"
+    if profile.get("required_text") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(f"{title} {job.get('company', '')} {text}")) for w in profile["required_text"]):
+        return "alakasız sektör"
     years = experience(job, text)
     if years is not None and years >= profile["max_experience_years"]:
         return "deneyim"
@@ -99,7 +106,10 @@ def score(job, text, region, profile):
     """Her parçanın puanını, uyan ve eksik maddeleri açıklamasıyla döndürür."""
     fits, gaps, parts = [], [], {}
 
-    if any(has(d, text) for d in profile["degrees"]):
+    clean = fold(text)
+    for d in profile.get("not_degrees", []):  # "moleküler biyoloji" içindeki "biyoloji" tam eşleşme sayılmasın
+        clean = clean.replace(fold(d), " ")
+    if any(has(d, clean) for d in profile["degrees"]):
         parts["bolum"] = 25
         fits.append("Bölümün ilanda açıkça yazıyor")
     elif any(has(d, text) for d in profile["related_degrees"]):
@@ -123,6 +133,13 @@ def score(job, text, region, profile):
     parts["deneyim"] = 17 if years is None else {0: 25, 1: 21, 2: 14, 3: 8}.get(int(years), 0)
     if years and years >= 2:
         gaps.append(f"En az {years:g} yıl deneyim istiyor")
+
+    if profile.get("student"):
+        if EARLY.search(f"{job.get('title', '')} {text}"):
+            parts["deneyim"] = max(parts["deneyim"], 21) if years is None else parts["deneyim"]
+        else:
+            parts["deneyim"] = min(parts["deneyim"], 8)
+            gaps.append(f"Mezuniyet şartı olabilir, sen {profile.get('graduates', 'sonra')} mezun oluyorsun")
 
     place = " ".join([job.get("location") or "", *(job.get("cities") or [])])
     remote = job.get("work_mode") == "remote" or job.get("remote")

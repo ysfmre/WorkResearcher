@@ -1,7 +1,9 @@
 "use strict";
 /* Veri katmanı: şifreli dosyayı açar, durum ve notları tarayıcıda saklar. */
 const Store = {
-  key(name) { return `panel:ben:${name}`; },
+  p: 1, /* açık profil: her profilin verisi, notları ve parolası ayrıdır */
+  key(name) { return `panel:${this.p == 1 ? "ben" : "p" + this.p}:${name}`; },
+  file(p = this.p) { return `data/panel${p == 1 ? "" : p}.enc.json`; },
   read(name, empty) { try { return JSON.parse(localStorage.getItem(this.key(name))) ?? empty; } catch { return empty; } },
   write(name, value) { try { localStorage.setItem(this.key(name), JSON.stringify(value)); return true; } catch { return false; } },
   state() { return this.read("durum", {}); },
@@ -9,7 +11,7 @@ const Store = {
   own() { return this.read("kendi", []); },
   saveOwn(v) { return this.write("kendi", v); },
   async box() {
-    try { const r = await fetch("data/panel.enc.json", { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; }
+    try { const r = await fetch(this.file(), { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; }
   },
   async open(box, password) {
     const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -21,7 +23,7 @@ const Store = {
 
 /* İsteğe bağlı eşitleme: durum ve notları panel parolasıyla şifreleyip depodaki "durum" dalına yazar. */
 const Sync = {
-  repo: "ysfmre/WorkResearcher", branch: "durum", path: "durum.enc.json", password: "", token: "", sha: null,
+  repo: "ysfmre/WorkResearcher", branch: "durum", get path() { return `durum${Store.p == 1 ? "" : Store.p}.enc.json`; }, password: "", token: "", sha: null,
   b64: b => { let s = ""; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); },
   async seal(data) {
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), rounds = 600000;

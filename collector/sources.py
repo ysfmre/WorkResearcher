@@ -122,8 +122,10 @@ KINDS = [  # (unvanda aranan, etiket, öncelik)
 ]
 
 
-def kind(title):
+def kind(title, own=None):
     """Kamu ilanını türüne göre etiketler: bilişim önce, kariyer meslekleri sonra, kalanı genel alım."""
+    if own:
+        return (own["name"], 3) if re.search(own["pattern"], title, re.I) else next(((n, r) for rx, n, r in KINDS[1:] if rx.search(title)), ("Genel alım", 1))
     return next(((name, rank) for rx, name, rank in KINDS if rx.search(title)), ("Genel alım", 1))
 
 
@@ -164,8 +166,8 @@ def public_feed(src, profile, today, get=get_text):
         blob = title + " " + rules.plain(t("description"))
         if date < limit or not link.startswith("https://") or any(rules.has(w, title) for w in profile.get("public_exclude", src["exclude"])):
             continue
-        name, rank = kind(title)
+        name, rank = kind(title, profile.get("public_kind"))
         out.append({"kind": name, "rank": rank, "starts": date if date > today else "", "id": "kamu-" + re.sub(r"\W+", "-", link.split("//")[1])[-60:], "title": title, "company": "Kamu", "city": "", "mode": "", "exp": "", "parts": {}, "noscore": True,
-                    "why": {3: "Bilişim alımı, bölüm şartında YBS geçiyor mu bak.", 2: "Dört yıllık mezunlara açık kariyer sınavı olabilir, bölüm listesini kontrol et."}.get(rank, "Birden çok kadro içerebilir. Bölümüne açık kadro var mı ilandan bak."), "fits": [], "gaps": [], "asks": [], "block": "", "url": link, "posted": date, "deadline": deadline(blob),
+                    "why": profile.get("public_hint") or {3: "Bilişim alımı, bölüm şartında YBS geçiyor mu bak.", 2: "Dört yıllık mezunlara açık kariyer sınavı olabilir, bölüm listesini kontrol et."}.get(rank, "Birden çok kadro içerebilir. Bölümüne açık kadro var mı ilandan bak."), "fits": [], "gaps": [], "asks": [], "block": "", "url": link, "posted": date, "deadline": deadline(blob),
                     "source": src["name"], "region": "kamu", "trust": "", "risky": False, "text": blob[:1500], "firstSeen": today, "lastSeen": today})
     return out, seen

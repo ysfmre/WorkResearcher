@@ -19,7 +19,7 @@ from . import ai, crypto, rules, sources as extra
 
 API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "site" / "data" / "panel.enc.json"
+DATA = ROOT / "site" / "data"
 KEEP_DAYS = 45
 AI_KEYS = ("ai", "letterBy", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
 
@@ -140,17 +140,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=str(ROOT / "config" / "profile.json"))
     ap.add_argument("--searches", default=str(ROOT / "config" / "searches.json"))
+    ap.add_argument("--out", default="panel.enc.json")
+    ap.add_argument("--suffix", default="", help="hata mesajlarında secret adının eki, ör. _2")
+    ap.add_argument("--share", type=float, default=0.6, help="yapay zekâ payı")
+    ap.add_argument("--only", default="", help="yalnız bu liste kaynakları")
+    ap.add_argument("--no-details", action="store_true", help="kamu görevinin kayıtlarını ekleme")
     a = ap.parse_args()
+    OUT = DATA / a.out
     password = os.environ.get("PANEL_PASSWORD", "")
     weak = len(password) < 12  # kaynaklar yine denenir, sonuç yazılmaz
-    WEAK_MSG = ("PANEL_PASSWORD en az 12 karakter olmalı. GitHub'da bu değeri daha uzun bir parolayla güncelle.")
+    WEAK_MSG = (f"PANEL_PASSWORD{a.suffix} en az 12 karakter olmalı. GitHub'da bu değeri daha uzun bir parolayla güncelle.")
     profile = load_profile(a.profile)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
     today = now.date().isoformat()
     try:
         old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() and not weak else {"jobs": [], "runs": []}
     except Exception:
-        stop("Eski veri bu parolayla açılamadı. Parolayı değiştirdiysen site/data/panel.enc.json dosyasını sil.")
+        print("::warning title=Yeni parola::Eski veri bu parolayla açılamadı, ilanlar yeni parolayla baştan toplanıyor.")
+        old = {"jobs": [], "runs": []}
     known = {j["url"] for j in old["jobs"]}
 
     found, failed, unread = collect(json.loads(pathlib.Path(a.searches).read_text("utf-8")))
@@ -158,9 +165,9 @@ def main():
     if failed:
         status.append({"name": "freehire", "status": "Kısmen okundu" if found else "Açılmadı", "note": f"{len(failed)} arama başarısız ({failed[0].split(': ')[1]})"})
     conf = json.loads((ROOT / "config" / "sources.json").read_text("utf-8"))
-    for src in conf["listed"]:
+    for src in [s for s in conf["listed"] if not a.only or s["name"] in a.only.split(",")]:
         try:
-            more, seen, info = extra.listed(src, conf["wanted"], known)
+            more, seen, info = extra.listed(src, profile.get("list_words", conf["wanted"]), known)
             found.update(more)
             status.append({"name": src["name"], "status": "Okundu", "note": f"{seen} ilan listelendi, {len(more)} yeni ilanın ayrıntısı okundu" + (f"; {info}" if info else "")})
         except Exception as e:
@@ -173,9 +180,13 @@ def main():
     except Exception as e:
         status.append({"name": conf["public"]["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip()})
     try:
+        if a.no_details:
+            raise LookupError
         details = json.loads((ROOT / "config" / "kamu.json").read_text("utf-8"))
         public = extra.public_details(details, public, today)
         status.append({"name": "Kamu görevi", "status": "Okundu", "fit": sum(bool(j.get("terms")) for j in public), "note": f"{sum(bool(j.get('terms')) for j in public)} ilanın şartları eklendi, son kayıt {str(details.get('at', ''))[:16]}"})
+    except LookupError:
+        pass
     except (OSError, ValueError, AttributeError, TypeError) as e:
         status.append({"name": "Kamu görevi", "status": "Açılmadı", "note": type(e).__name__})
     for x in status:
@@ -200,7 +211,7 @@ def main():
         ai.settle(j, profile)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and not weak:
-        line = ai.improve(jobs, profile, key)
+        line = ai.improve(jobs, profile, key, limit=round(100 * a.share), letters=round(15 * a.share))
         status.append(line)
         print(f"::notice title={line['name']}::{line['status']}. {line['note']}")
     before = {j["id"] for j in old["jobs"]}
@@ -219,7 +230,7 @@ def main():
     print(f"::notice title=Tarama bitti::{note}")
     if weak:
         stop(WEAK_MSG)
-    data = {"profile": {"skills": profile["skills"], "text": profile["summary"]}, "jobs": jobs, "runs": ([run] + old["runs"])[:20]}
+    data = {"profile": {"skills": profile["skills"], "text": profile["summary"], "name": profile.get("name", ""), "kamu": profile.get("public_first", "bilişim alımları")}, "jobs": jobs, "runs": ([run] + old["runs"])[:20]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(crypto.encrypt(data, password)), "utf-8")
 

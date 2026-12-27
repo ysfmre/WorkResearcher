@@ -25,7 +25,11 @@ GitHub Actions (08.10 ve 16.10)
 2. **Settings > Pages > Source** olarak **GitHub Actions** seç.
 3. **Actions** sekmesinden iş akışını bir kez elle çalıştır.
 
-Parolayı değiştirirsen `site/data/panel.enc.json` dosyasını sil, yoksa eski veri açılamaz.
+Parolayı değiştirirsen sonraki tarama veriyi yeni parolayla baştan toplar.
+
+### İkinci profil
+
+Giriş ekranında iki profil vardır. İkincisi için `PANEL_PASSWORD_2` ve `PROFILE_JSON_2` secret'larını ekle, aramaları `config/searches-2.json` dosyasından gelir. Birinci profil önce ve yapay zekâ payının yüzde 60'ıyla çalışır, ikincisi kalan yüzde 40'la ardından. Her profilin verisi kendi parolasıyla ayrı şifrelenir.
 
 ## Yerelde
 

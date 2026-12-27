@@ -164,9 +164,9 @@ def test_yapay_zeka_katmani():
     prompts = []
     def ask(p, key, model):
         prompts.append(p)
-        if p.startswith(ai.LETTER):
-            return letter("Haziran 2026 mezunuyum." if len([x for x in prompts if x.startswith(ai.LETTER)]) != 2 else "As a senior student who graduated,")
-        n = len([x for x in prompts if x.startswith(ai.SCORE)])
+        if p.startswith("Aday için"):
+            return letter("Haziran 2026 mezunuyum." if len([x for x in prompts if x.startswith("Aday için")]) != 2 else "As a senior student who graduated,")
+        n = len([x for x in prompts if x.startswith("Sen seçici")])
         return ["", answer(), "bozuk", "bozuk", answer(block="Mühendislik şart"), answer()][n]
     for j in jobs:
         ai.settle(j, P)
@@ -224,3 +224,25 @@ def test_kamu_ayrintilari():
     out = extra.public_details(data, feed, "2026-12-27")
     assert [j["id"] for j in out] == ["kamu-a", "kamu-x-gov-tr-2"] and out[0]["terms"][0] == ["Bölüm", "YBS"] and out[0]["posted"] == "2026-12-20" and out[0]["rank"] == 6
     assert len(extra.public_details({**data, "at": "2026-12-01"}, feed, "2026-12-27")) == 1
+
+
+LAB = {**P, "student": True, "graduates": "2027'de", "degrees": ["biyoloji", "biology"], "not_degrees": ["moleküler biyoloji"], "related_degrees": ["moleküler biyoloji", "fen bilimleri"],
+       "required_text": ["ilaç", "biyotek", "gmp"], "exclude_text": ["gıda sektörü"], "wanted_titles": ["kalite", "staj"]}
+
+
+def lab(title, text):
+    return run.convert("l", "tr", job(title=title, description=text), LAB, "2026-12-27")
+
+
+def test_ikinci_profil_ogrenci():
+    staj = lab("Kalite Kontrol Stajyeri", "İlaç firmasında, Biyoloji 4. sınıf öğrencisi. Zorunlu staj")[0]
+    tam = lab("Kalite Kontrol Uzmanı", "İlaç, GMP. Moleküler Biyoloji mezunu")[0]
+    assert not staj["block"] and staj["parts"]["bolum"] == 25 and staj["parts"]["deneyim"] >= 21
+    assert tam["parts"]["bolum"] == 17 and tam["parts"]["deneyim"] == 8 and "2027" in " ".join(tam["gaps"])
+    assert lab("Kalite Kontrol Uzmanı", "Demiryolu projesi")[1] == "alakasız sektör" and lab("Kalite Uzmanı", "Gıda sektörü ve ilaç")[1] == "alan dışı"
+    assert "ÖĞRENCİSİ" in ai.prompt(ai.SCORE, LAB) and "MEZUN oldu" in ai.prompt(ai.LETTER, P) and "%" not in ai.prompt(ai.LETTER, LAB).replace("%100", "")
+    try:
+        ai.clean_letter(letter("Biyoloji bölümünden mezun oldum."), "", True)
+        raise AssertionError
+    except ValueError:
+        pass
