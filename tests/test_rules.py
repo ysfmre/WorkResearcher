@@ -256,3 +256,18 @@ def test_maas():
     low = rules.score({"title": "Kalite Stajyeri"}, "İlaç stajı, net ücret 40.000 TL", "tr", kind)
     high = rules.score({"title": "Kalite Uzmanı"}, "İlaç, maaş 75.000 TL", "tr", kind)
     assert "hedefinin altında" in " ".join(low["gaps"]) and "75.000" in " ".join(high["fits"])
+
+
+def test_mezuniyete_kadar_staj_ve_yari_zamanli():
+    base = {**LAB, "early_until": "2027-06-01", "min_salary": 50000, "bonus_words": ["farsça"], "after": {"student": False, "graduated": "Mayıs 2027'de"}}
+    now, later = rules.phase(base, "2027-05-31"), rules.phase(base, "2027-06-01")
+    go = lambda p, title, text="İlaç, GMP", **k: run.convert("l", "tr", job(title=title, description=text, **k), p, "2026-12-27")
+    assert go(now, "Kalite Uzmanı")[1] == "tam zamanlı" and go(later, "Kalite Uzmanı")[0]
+    assert go(now, "Kalite Uzmanı", "İlaç, GMP. Daha önce staj yapmış olmak tercih sebebidir")[1] == "tam zamanlı"
+    assert go(now, "Kalite Stajyeri", employment_type="full_time")[0] and go(now, "Kalite Asistanı", employment_type="part_time")[0]
+    assert go(now, "Kalite Destek", "İlaç firması. Haftada en az 3 gün çalışabilecek")[0]
+    pay = go(now, "Kalite Stajyeri", "İlaç. Net ücret 30.000 TL")[0]
+    assert "30.000 TL" in " ".join(pay["fits"]) and "altında" not in " ".join(pay["gaps"])
+    assert go(now, "Tercüman", "Farsça bilen, yarı zamanlı")[0] and go(now, "Tercüman", "Rusça, yarı zamanlı")[1] == "alakasız unvan"
+    assert not now["early_only"] is False and later["early_only"] is False and "Mayıs 2027'de MEZUN" in ai.prompt(ai.LETTER, later)
+    assert rules.phase(P, "2027-06-01") is P

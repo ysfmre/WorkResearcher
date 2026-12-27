@@ -27,6 +27,24 @@ GRADUATE = re.compile(r"mezun|graduates?\b|graduated", re.I)
 EARLY = re.compile(r"\bstaj|\binterns?(hip)?\b|öğrenci|\bstudents?\b|part.?time|yarı zamanlı|genç yetenek|mezun olacak|trainee", re.I)
 
 
+EARLY_TYPES = {"internship", "part_time", "fellowship", "freelance"}
+EARLY_TITLE = re.compile(r"\bstaj|\binterns?(hip)?\b|öğrenci|\bstudents?\b|part.?time|yarı zamanlı|bursiyer|genç yetenek|dönemsel|freelance", re.I)
+EARLY_TEXT = re.compile(r"uzun dönem(li)? staj|stajyer(i|ler)? (arıyoruz|aranmakta|arayış)|part.?time|yarı zamanlı|haftada (en az )?[2-4] ?(-|–|veya|ya da)? ?[2-4]? ?(tam )?gün|bursiyer", re.I)
+
+
+def early(job, text):
+    """Staj, yarı zamanlı veya öğrenciye açık iş mi? Etiket yanlış olabildiği için başlık ve metne de bakar."""
+    kinds = {job.get("employment_type"), (job.get("enrichment") or {}).get("employment_type")}
+    title = job.get("title", "")
+    return bool(kinds & EARLY_TYPES or EARLY_TITLE.search(title) or EARLY_TEXT.search(text) or student_only(title, text))
+
+
+def phase(profile, today):
+    """Mezuniyet tarihi gelince profilin "after" bölümünü uygular: staj süzgeci kalkar, tam zamanlı işler gelir."""
+    until = profile.get("early_until")
+    return {**profile, "early_only": today < until, **(profile.get("after", {}) if today >= until else {})} if until else profile
+
+
 def student_only(title, text):
     """Yalnız öğrenciye açık ilanı bulur. Aynı cümle mezunu da kabul ediyorsa saymaz."""
     if re.search(r"zorunlu staj|compulsory|mandatory", title, re.I):
@@ -78,11 +96,15 @@ def reject(job, text, region, profile):
     for word in profile["exclude_titles"]:
         if has(word, title):
             return "alan dışı"
-    if profile.get("wanted_titles") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(title)) for w in profile["wanted_titles"]):
+    plus = any(has(w, title + " " + text) for w in profile.get("bonus_words", []))  # ör. Farsça isteyen iş, alan dışı da olsa gelsin
+    project = plus and job.get("work_mode") == "remote" and "contract" in (job.get("employment_type"), (job.get("enrichment") or {}).get("employment_type"))
+    if profile.get("early_only") and not (project or early(job, text)):
+        return "tam zamanlı"
+    if not plus and profile.get("wanted_titles") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(title)) for w in profile["wanted_titles"]):
         return "alakasız unvan"
     if any(has(w, title + " " + text) for w in profile.get("exclude_text", [])):
         return "alan dışı"
-    if profile.get("required_text") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(f"{title} {job.get('company', '')} {text}")) for w in profile["required_text"]):
+    if not plus and profile.get("required_text") and not any(re.search(rf"(?<!\w){re.escape(fold(w))}", fold(f"{title} {job.get('company', '')} {text}")) for w in profile["required_text"]):
         return "alakasız sektör"
     years = experience(job, text)
     if years is not None and years >= profile["max_experience_years"]:
@@ -149,11 +171,13 @@ def score(job, text, region, profile):
         gaps.append(f"En az {years:g} yıl deneyim istiyor")
 
     pay, goal = monthly_pay(job, text), profile.get("min_salary")
-    if pay and goal:
+    if pay and goal and profile.get("early_only"):  # hedef tam zamanlı iş içindir, stajla karşılaştırılmaz
+        fits.append(f"İlanda yazan ücret {pay:,} TL".replace(",", "."))
+    elif pay and goal:
         money = f"{pay:,}".replace(",", ".")
         (fits if pay >= goal else gaps).append(f"İlanda yazan ücret {money} TL" + ("" if pay >= goal else ", hedefinin altında"))
     if profile.get("student"):
-        if EARLY.search(f"{job.get('title', '')} {text}"):
+        if profile.get("early_only") or EARLY.search(f"{job.get('title', '')} {text}"):
             parts["deneyim"] = max(parts["deneyim"], 21) if years is None else parts["deneyim"]
         else:
             parts["deneyim"] = min(parts["deneyim"], 8)
@@ -166,6 +190,9 @@ def score(job, text, region, profile):
     if re.search(r"\bC1\b|\bC2\b|fluent|native|ileri (düzeyde |seviye )?ingilizce|çok iyi (derecede )?ingilizce", text, re.I):
         parts["dil"] = 4
         gaps.append("İleri düzey İngilizce istiyor")
+    elif profile.get("weak_interview") and (job.get("enrichment") or {}).get("posting_language") == "en":
+        parts["dil"] = 6
+        gaps.append("İlan İngilizce, mülakat da İngilizce olabilir")
     else:
         parts["dil"] = 8
 

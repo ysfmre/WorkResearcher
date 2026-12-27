@@ -1,6 +1,25 @@
 [
  {
   "region": "tr",
+  "pages": 2,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 30,
+   "employment_type": "internship,part_time"
+  },
+  "queries": [
+   "laboratuvar",
+   "biyoloji",
+   "ilaç",
+   "pharma",
+   "kalite",
+   "ar-ge",
+   "araştırma",
+   "biyoteknoloji"
+  ]
+ },
+ {
+  "region": "tr",
   "pages": 3,
   "params": {
    "countries": "tr",
@@ -23,6 +42,22 @@
    "biyobenzer",
    "ruhsatlandırma",
    "farmakovijilans"
+  ]
+ },
+ {
+  "region": "tr",
+  "pages": 1,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 30
+  },
+  "queries": [
+   "bursiyer",
+   "kalite stajyeri",
+   "ar-ge stajyeri",
+   "uzun dönem stajyer",
+   "farsça",
+   "persian"
   ]
  }
 ]

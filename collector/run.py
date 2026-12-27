@@ -153,6 +153,7 @@ def main():
     profile = load_profile(a.profile)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
     today = now.date().isoformat()
+    profile = rules.phase(profile, today)
     try:
         old = crypto.decrypt(json.loads(OUT.read_text("utf-8")), password) if OUT.exists() and not weak else {"jobs": [], "runs": []}
     except Exception:

@@ -107,7 +107,8 @@ def prompt(template, profile):
     if profile.get("student"):
         state = f"Aday halen üniversite ÖĞRENCİSİ, {profile.get('graduates', '')} mezun olacak. Mezun gibi yazma. Staj ve öğrenciye açık işler uygundur; hemen tam zamanlı başlamayı ve diplomayı şart koşan ilanda block doldur."
     else:
-        state = "Aday Haziran 2026'da MEZUN oldu, öğrenci değil; öğrenci olduğunu asla yazma. Yalnız öğrenciye açık veya zorunlu staj ilanı adaya uygun değildir, block doldur."
+        when = profile.get("graduated", "Haziran 2026'da")
+        state = f"Aday {when} MEZUN oldu, öğrenci değil; öğrenci olduğunu asla yazma. Yalnız öğrenciye açık veya zorunlu staj ilanı adaya uygun değildir, block doldur."
     return template.replace("%DURUM%", state).replace("%HEDEF%", profile.get("target", "veri, yapay zekâ, iş analizi, BI, süreç, ERP, planlama"))
 
 
