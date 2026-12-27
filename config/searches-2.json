@@ -1,6 +1,41 @@
 [
  {
   "region": "tr",
+  "pages": 4,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 30,
+   "seniority": "intern"
+  },
+  "queries": [
+   "stajyer",
+   "staj",
+   "stajyeri",
+   "intern",
+   "internship"
+  ]
+ },
+ {
+  "region": "tr",
+  "pages": 2,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 30,
+   "seniority": "intern"
+  },
+  "queries": [
+   "laboratuvar",
+   "biyoloji",
+   "biyoteknoloji",
+   "ilaç",
+   "pharma",
+   "kozmetik",
+   "ar-ge",
+   "kalite"
+  ]
+ },
+ {
+  "region": "tr",
   "pages": 2,
   "params": {
    "countries": "tr",
@@ -20,32 +55,6 @@
  },
  {
   "region": "tr",
-  "pages": 3,
-  "params": {
-   "countries": "tr",
-   "posted_within_days": 14
-  },
-  "queries": [
-   "kalite kontrol ilaç",
-   "kalite güvence ilaç",
-   "ar-ge ilaç",
-   "formülasyon",
-   "mikrobiyoloji",
-   "biyoteknoloji",
-   "moleküler biyoloji",
-   "hücre kültürü",
-   "biyolog",
-   "laboratuvar analisti",
-   "ilaç stajyer",
-   "uzun dönem staj ilaç",
-   "genetik",
-   "biyobenzer",
-   "ruhsatlandırma",
-   "farmakovijilans"
-  ]
- },
- {
-  "region": "tr",
   "pages": 1,
   "params": {
    "countries": "tr",
@@ -53,11 +62,36 @@
   },
   "queries": [
    "bursiyer",
-   "kalite stajyeri",
-   "ar-ge stajyeri",
-   "uzun dönem stajyer",
+   "laborant",
    "farsça",
    "persian"
+  ]
+ },
+ {
+  "region": "tr",
+  "pages": 3,
+  "when": "after",
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 14
+  },
+  "queries": [
+   "\"kalite kontrol ilaç\"",
+   "\"kalite güvence ilaç\"",
+   "\"ar-ge ilaç\"",
+   "formülasyon",
+   "mikrobiyoloji",
+   "biyoteknoloji",
+   "\"moleküler biyoloji\"",
+   "\"hücre kültürü\"",
+   "biyolog",
+   "\"laboratuvar analisti\"",
+   "\"ilaç stajyer\"",
+   "\"uzun dönem staj ilaç\"",
+   "genetik",
+   "biyobenzer",
+   "ruhsatlandırma",
+   "farmakovijilans"
   ]
  }
 ]

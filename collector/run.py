@@ -161,7 +161,7 @@ def main():
         old = {"jobs": [], "runs": []}
     known = {j["url"] for j in old["jobs"]}
 
-    found, failed, unread = collect(json.loads(pathlib.Path(a.searches).read_text("utf-8")))
+    found, failed, unread = collect([s for s in json.loads(pathlib.Path(a.searches).read_text("utf-8")) if not (s.get("when") == "after" and profile.get("early_only"))])
     kept, dropped, sources, status = [], {}, {}, []
     if failed:
         status.append({"name": "freehire", "status": "Kısmen okundu" if found else "Açılmadı", "note": f"{len(failed)} arama başarısız ({failed[0].split(': ')[1]})"})

@@ -201,6 +201,8 @@ def score(job, text, region, profile):
         block = "İlan askerlik yükümlülüğü bulunmayan aday istiyor olabilir. Metni kontrol et."
     elif ENGINEER_ONLY.search(text):
         block = "Mühendislik diploması şart olabilir. Metni kontrol et."
+    elif parts["bolum"] == 14 and re.search(r"eczacılık (fakülte|bölüm)", text, re.I):
+        block = "Eczacılık öğrencisi veya mezunu arıyor. Senin bölümünü kabul ediyorlar mı, başvurmadan önce sor."
     elif not profile.get("student") and student_only(job.get("title", ""), text):
         block = "Halen öğrenci olan aday arıyor, sen mezunsun."
     return {"parts": parts, "fits": fits, "gaps": gaps, "asks": asks, "block": block, "years": years}

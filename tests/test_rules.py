@@ -271,3 +271,8 @@ def test_mezuniyete_kadar_staj_ve_yari_zamanli():
     assert go(now, "Tercüman", "Farsça bilen, yarı zamanlı")[0] and go(now, "Tercüman", "Rusça, yarı zamanlı")[1] == "alakasız unvan"
     assert not now["early_only"] is False and later["early_only"] is False and "Mayıs 2027'de MEZUN" in ai.prompt(ai.LETTER, later)
     assert rules.phase(P, "2027-06-01") is P
+
+
+def test_eczacilik_isteyen_ilan_isaretlenir():
+    assert "Eczacılık" in lab("Laboratuvar Stajyeri", "İlaç. Eczacılık Fakültelerinde okuyan")[0]["block"]
+    assert not lab("Laboratuvar Stajyeri", "İlaç. Eczacılık Fakültesi veya Biyoloji okuyan")[0]["block"]
