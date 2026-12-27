@@ -165,9 +165,10 @@ def main():
             status.append({"name": src["name"], "status": "Okundu", "note": f"{seen} ilan listelendi, {len(more)} yeni ilanın ayrıntısı okundu" + (f"; {info}" if info else "")})
         except Exception as e:
             status.append({"name": src["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip() if not isinstance(e, ValueError) else str(e)[:80]})
-    public = []
+    public, feed_ok = [], False
     try:
         public, seen = extra.public_feed(conf["public"], profile, today)
+        feed_ok = True
         status.append({"name": conf["public"]["name"], "status": "Okundu", "fit": len(public), "note": f"{seen} kamu ilanı tarandı"})
     except Exception as e:
         status.append({"name": conf["public"]["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip()})
@@ -188,6 +189,8 @@ def main():
     jobs, fresh = merge(old["jobs"], kept + public, today)
     jobs = [j for j in jobs if j.get("noscore") or not rules.NOISE.search(j["title"])]
     for j in jobs:
+        if feed_ok and j["region"] == "kamu":  # akıştan düşen ilanın başvurusu bitmiştir
+            j["gone"] = j["lastSeen"] != today
         ai.settle(j, profile)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and not weak:

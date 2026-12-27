@@ -116,6 +116,17 @@ def listed(src, wanted, known, get=get_text, pause=1.0):
     return out, seen, "; ".join(notes)
 
 
+KINDS = [  # (unvanda aranan, etiket, öncelik)
+    (re.compile(r"bilişim|bilgi işlem|bilgisayar|yazılım|veri |programcı|çözümleyici", re.I), "Bilişim", 3),
+    (re.compile(r"(uzman|müfettiş|denetçi|denetmen|kontrolör)\w* yardımcı|stajyer.{0,30}(kontrolör|denetçi)|kalkınma ajansı", re.I), "Kariyer mesleği", 2),
+]
+
+
+def kind(title):
+    """Kamu ilanını türüne göre etiketler: bilişim önce, kariyer meslekleri sonra, kalanı genel alım."""
+    return next(((name, rank) for rx, name, rank in KINDS if rx.search(title)), ("Genel alım", 1))
+
+
 def public_feed(src, profile, today, get=get_text):
     """Kariyer Kapısı RSS akışı. Şartlar akışta olmadığı için puan verilmez."""
     out, seen = [], 0
@@ -129,7 +140,8 @@ def public_feed(src, profile, today, get=get_text):
         blob = title + " " + rules.plain(t("description"))
         if date < limit or not link.startswith("https://") or any(rules.has(w, title) for w in profile.get("public_exclude", src["exclude"])):
             continue
-        out.append({"id": "kamu-" + re.sub(r"\W+", "-", link.split("//")[1])[-60:], "title": title, "company": "Kamu", "city": "", "mode": "", "exp": "", "parts": {}, "noscore": True,
-                    "why": "Şartları ilandan kontrol et: bölüm, KPSS puanı, yaş.", "fits": [], "gaps": [], "asks": [], "block": "", "url": link, "posted": date, "deadline": deadline(blob),
+        name, rank = kind(title)
+        out.append({"kind": name, "rank": rank, "starts": date if date > today else "", "id": "kamu-" + re.sub(r"\W+", "-", link.split("//")[1])[-60:], "title": title, "company": "Kamu", "city": "", "mode": "", "exp": "", "parts": {}, "noscore": True,
+                    "why": {3: "Bilişim alımı, bölüm şartında YBS geçiyor mu bak.", 2: "Dört yıllık mezunlara açık kariyer sınavı olabilir, bölüm listesini kontrol et."}.get(rank, "Birden çok kadro içerebilir. Bölümüne açık kadro var mı ilandan bak."), "fits": [], "gaps": [], "asks": [], "block": "", "url": link, "posted": date, "deadline": deadline(blob),
                     "source": src["name"], "region": "kamu", "trust": "", "risky": False, "text": blob[:1500], "firstSeen": today, "lastSeen": today})
     return out, seen

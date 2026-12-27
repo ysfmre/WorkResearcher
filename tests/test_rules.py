@@ -208,3 +208,9 @@ def test_yapay_zeka_siniri():
     j = conv(description="YBS, SQL, Python")[0]
     line = ai.improve([j], P, "k", ask=ask, pause=0)
     assert line["status"] == "Durdu" and not j.get("ai")
+
+
+def test_kamu_turleri():
+    assert extra.kind("Adalet Bakanlığı 22 Sözleşmeli Bilişim Personeli Alımı") == ("Bilişim", 3)
+    assert extra.kind("Hazine ve Maliye Bakanlığı Müfettiş Yardımcılığı Giriş Sınavı")[1] == 2 and extra.kind("Stajyer Muhasebe Kontrolörlüğü")[1] == 2
+    assert extra.kind("Balıkesir Üniversitesi Sözleşmeli Personel Alımı")[1] == 1

@@ -38,7 +38,7 @@ python -m pytest -q
 
 - [freehire](https://freehire.me/docs/api): anahtarsız kullanım kişisel ve ticari olmayan işler içindir. Bu yüzden gerçek ilanlar şifreli durur.
 - Techcareer ve Youthall: liste sayfaları ve ilanların schema.org kaydı, saniyede en fazla bir istekle.
-- Kariyer Kapısı RSS: kamu ilanları, puansız listelenir.
+- Kariyer Kapısı RSS: kamu ilanları, puansız listelenir. Bilişim alımları ve kariyer meslekleri öne alınır, akıştan düşen ilan gizlenir.
 
 LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
 
