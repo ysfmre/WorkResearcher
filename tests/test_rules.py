@@ -214,3 +214,13 @@ def test_kamu_turleri():
     assert extra.kind("Adalet Bakanlığı 22 Sözleşmeli Bilişim Personeli Alımı") == ("Bilişim", 3)
     assert extra.kind("Hazine ve Maliye Bakanlığı Müfettiş Yardımcılığı Giriş Sınavı")[1] == 2 and extra.kind("Stajyer Muhasebe Kontrolörlüğü")[1] == 2
     assert extra.kind("Balıkesir Üniversitesi Sözleşmeli Personel Alımı")[1] == 1
+
+
+def test_kamu_ayrintilari():
+    feed = [{"id": "kamu-a", "url": "https://kariyerkapisi.gov.tr/IlanDetay?i=77", "title": "Alım", "posted": "2026-12-20", "firstSeen": "2026-12-27", "lastSeen": "2026-12-27", "region": "kamu", "noscore": True}]
+    data = {"at": "2026-12-27T16:05", "items": [
+        {"title": "Bakanlık Bilişim Personeli", "url": "https://kariyerkapisi.gov.tr/IlanDetay?i=77", "degrees": "YBS", "score": "P3 en az 70", "deadline": "2027-01-05", "verified": "resmî metin"},
+        {"title": "Geçmiş", "url": "https://x.gov.tr/1", "deadline": "2026-12-01"}, {"title": "Bozuk", "url": "javascript:1"}, {"title": "Kurum Uzman Yardımcılığı", "url": "https://x.gov.tr/2"}]}
+    out = extra.public_details(data, feed, "2026-12-27")
+    assert [j["id"] for j in out] == ["kamu-a", "kamu-x-gov-tr-2"] and out[0]["terms"][0] == ["Bölüm", "YBS"] and out[0]["posted"] == "2026-12-20" and out[0]["rank"] == 6
+    assert len(extra.public_details({**data, "at": "2026-12-01"}, feed, "2026-12-27")) == 1

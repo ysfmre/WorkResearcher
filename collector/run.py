@@ -172,6 +172,12 @@ def main():
         status.append({"name": conf["public"]["name"], "status": "Okundu", "fit": len(public), "note": f"{seen} kamu ilanı tarandı"})
     except Exception as e:
         status.append({"name": conf["public"]["name"], "status": "Açılmadı", "note": f"{type(e).__name__} {getattr(e, 'code', '')}".strip()})
+    try:
+        details = json.loads((ROOT / "config" / "kamu.json").read_text("utf-8"))
+        public = extra.public_details(details, public, today)
+        status.append({"name": "Kamu görevi", "status": "Okundu", "fit": sum(bool(j.get("terms")) for j in public), "note": f"{sum(bool(j.get('terms')) for j in public)} ilanın şartları eklendi, son kayıt {str(details.get('at', ''))[:16]}"})
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        status.append({"name": "Kamu görevi", "status": "Açılmadı", "note": type(e).__name__})
     for x in status:
         print(f"::notice title={x['name']}::{x['status']}. {x['note']}")
     if not found and not public:

@@ -89,6 +89,7 @@ body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:rgb(9 12 34/.65)}
 .dh{position:sticky;top:0;background:var(--pan);display:flex;justify-content:space-between;align-items:center;padding:9px 18px;border-bottom:4px solid var(--edge);z-index:2}
 .db{padding:20px 18px 60px;display:grid;gap:22px}.db h2{font-size:36px}.db h3{font-size:27px;margin-bottom:8px}
+dl{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);margin:0}dt,dd{margin:0;padding:8px 0;border-top:3px dotted var(--line)}dt{color:var(--mut);padding-right:12px}dd{font-weight:500}
 .db ul{margin:0;padding-left:1.2em;list-style:square}
 .warn{background:light-dark(#fff0d2,#4a2f45);padding:12px;margin:3px;box-shadow:0 -3px 0 var(--warn),0 3px 0 var(--warn),-3px 0 0 var(--warn),3px 0 0 var(--warn)}
 summary{font:400 23px/1.1 var(--px)}

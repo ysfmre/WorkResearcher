@@ -127,6 +127,30 @@ def kind(title):
     return next(((name, rank) for rx, name, rank in KINDS if rx.search(title)), ("Genel alım", 1))
 
 
+TERMS = [("degrees", "Bölüm"), ("score", "KPSS puan türü ve taban"), ("year", "KPSS yılı"), ("seats", "Kadro"), ("age", "Yaş"), ("experience", "Deneyim"), ("language", "Dil belgesi"), ("other", "Diğer şartlar"), ("ratio", "Kaç kat aday çağrılıyor")]
+
+
+def public_details(data, feed, today):
+    """Claude görevinin şartlarını okuduğu kamu ilanlarını akıştakilerle birleştirir. Bozuk kaydı atlar."""
+    number = lambda u: (re.search(r"[?&]i=([\w-]+)", u) or [None, None])[1]
+    known = {number(j["url"]): j for j in feed if number(j["url"])}
+    old = str(data.get("at", ""))[:10] < (dt.date.fromisoformat(today) - dt.timedelta(days=14)).isoformat()
+    out = []
+    for x in data.get("items", [])[:60]:
+        v = lambda k, n=300: str(x.get(k) or "").strip()[:n]
+        url, end = v("url", 400), v("deadline", 10) if re.fullmatch(r"\d{4}-\d\d-\d\d", v("deadline", 10)) else ""
+        if not url.startswith("https://") or not v("title") or (end and end < today) or (old and not end):
+            continue
+        base = known.get(number(url)) or {"id": "kamu-" + re.sub(r"\W+", "-", url.split("//")[1])[-60:], "mode": "", "exp": "", "parts": {}, "noscore": True, "fits": [], "gaps": [], "asks": [], "block": "", "starts": "",
+                                          "region": "kamu", "trust": "", "risky": False, "text": "", "posted": "", "firstSeen": today, "lastSeen": today}
+        name, rank = kind(v("title"))
+        base.update(title=v("title", 160), company=v("company", 120) or "Kamu", city=v("city", 80), url=url, deadline=end, source=v("source", 60) or base.get("source", ""), kind=name, rank=rank + 3,
+                    posted=base["posted"] or v("posted", 10), why="", terms=[[label, v(k)] for k, label in TERMS if v(k)], check="Şartların kaynağı: " + (v("verified", 60) or "belirtilmemiş") + ". Başvurmadan önce resmî ilanı oku.")
+        if base["id"] not in {j["id"] for j in out}:
+            out.append(base)
+    return [j for j in feed if j["id"] not in {x["id"] for x in out}] + out
+
+
 def public_feed(src, profile, today, get=get_text):
     """Kariyer Kapısı RSS akışı. Şartlar akışta olmadığı için puan verilmez."""
     out, seen = [], 0
