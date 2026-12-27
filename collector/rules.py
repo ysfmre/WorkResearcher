@@ -16,6 +16,20 @@ RED_FLAGS = {
     "Kişisel e-posta adresi kullanıyor": re.compile(r"[\w.+-]+@(gmail|yahoo|hotmail|outlook)\.com", re.I),
 }
 
+# İş ilanı olmayan veya hedefin dışında kalan unvanlar
+NOISE = re.compile(r"online facilitation|facilitator|data entry|veri giriş|data contributor|script editor|webinar|bootcamp|yön verin|"
+                   r"yazılımcı yetiştirme|co-?founder|praktikum|stage a lungo", re.I)
+STUDENT = re.compile(r"zorunlu staj|compulsory intern|mandatory intern|pflichtpraktikum|(3|4|son)\.? ?(ve 4\. ?)?sınıf|halen öğrenci|aktif öğrenci|öğrenciliği|öğrencisi ol|"
+                     r"öğrenimine devam|currently (enrolled|pursuing|studying)|(enrolled|pursuing|studying) (in|at|for|towards) an? |must be a student", re.I)
+GRADUATE = re.compile(r"mezun|graduates?\b|graduated", re.I)
+
+
+def student_only(title, text):
+    """Yalnız öğrenciye açık ilanı bulur. Aynı cümle mezunu da kabul ediyorsa saymaz."""
+    if re.search(r"zorunlu staj|compulsory|mandatory", title, re.I):
+        return True
+    return any(STUDENT.search(x) and not GRADUATE.search(x) and not NEGATED.search(x) for x in re.split(r"(?<=[.;!?•·*])\s+|\n+", text))
+
 
 def plain(text):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
@@ -56,6 +70,8 @@ def reject(job, text, region, profile):
     title = job.get("title", "")
     if job.get("closed_at"):
         return "kapanmış"
+    if NOISE.search(title):
+        return "alan dışı"
     for word in profile["exclude_titles"]:
         if has(word, title):
             return "alan dışı"
@@ -123,6 +139,8 @@ def score(job, text, region, profile):
         block = "İlan askerlik yükümlülüğü bulunmayan aday istiyor olabilir. Metni kontrol et."
     elif ENGINEER_ONLY.search(text):
         block = "Mühendislik diploması şart olabilir. Metni kontrol et."
+    elif not profile.get("student") and student_only(job.get("title", ""), text):
+        block = "Halen öğrenci olan aday arıyor, sen mezunsun."
     return {"parts": parts, "fits": fits, "gaps": gaps, "asks": asks, "block": block, "years": years}
 
 

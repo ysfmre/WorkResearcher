@@ -21,7 +21,7 @@ API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "panel.enc.json"
 KEEP_DAYS = 45
-AI_KEYS = ("ai", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
+AI_KEYS = ("ai", "letterBy", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
 
 
 def fetch(params, tries=4):
@@ -186,6 +186,9 @@ def main():
             dropped[why] = dropped.get(why, 0) + 1
     kept = dedupe(kept)
     jobs, fresh = merge(old["jobs"], kept + public, today)
+    jobs = [j for j in jobs if j.get("noscore") or not rules.NOISE.search(j["title"])]
+    for j in jobs:
+        ai.settle(j, profile)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and not weak:
         line = ai.improve(jobs, profile, key)

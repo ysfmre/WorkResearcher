@@ -151,20 +151,54 @@ def test_ld_olmayan_ayrinti():
 
 
 def answer(**k):
-    return json.dumps({"parts": {"bolum": 25, "beceri": 99, "deneyim": 21, "sehir": 10, "dil": 8}, "why": "w", "fits": ["a"], "gaps": [], "block": "", "letter": "Merhaba", "bullets": ["b"], "talk": "t", **k})
+    return json.dumps({"parts": {"bolum": 25, "beceri": 99, "deneyim": 25, "dil": 10}, "why": "w", "fits": ["a"], "gaps": [], "block": "", **k})
+
+
+def letter(text):
+    return json.dumps({"letter": text + " kelime" * 120, "bullets": ["b"], "talk": "t"})
 
 
 def test_yapay_zeka_katmani():
-    mk = lambda i, **k: {**conv(description="YBS, SQL, Python")[0], "id": i, **k}
-    jobs = [mk("a"), mk("b"), mk("c"), mk("kamu", noscore=True)]
-    replies = iter([answer(), "bozuk", "bozuk", answer(block="Mühendislik şart")])
+    mk = lambda i, d="YBS, SQL, Python. Yeni mezun", **k: {**conv(description=d, enrichment={"experience_years_min": 0})[0], "id": i, **k}
+    jobs = [mk("a"), mk("b"), mk("c"), mk("kamu", noscore=True), mk("d", ai=True, letter="As a senior student")]
     prompts = []
-    line = ai.improve(jobs, {**P, "summary": "Aday, ali@x.com, +90 500 000 00 00"}, "k", ask=lambda p, *_: prompts.append(p) or next(replies), pause=0)
-    a, b, c, k = jobs
-    assert a["ai"] and a["parts"]["beceri"] == 30 and a["letter"] and not b.get("ai") and "letter" not in c and not k.get("ai")
-    assert "2 ilan" in line["note"] and "1 yanıt" in line["note"] and not any("ali@" in p or "500 000" in p for p in prompts)
+    def ask(p, key, model):
+        prompts.append(p)
+        if p.startswith(ai.LETTER):
+            return letter("Haziran 2026 mezunuyum." if len([x for x in prompts if x.startswith(ai.LETTER)]) != 2 else "As a senior student who graduated,")
+        n = len([x for x in prompts if x.startswith(ai.SCORE)])
+        return ["", answer(), "bozuk", "bozuk", answer(block="Mühendislik şart"), answer()][n]
+    for j in jobs:
+        ai.settle(j, P)
+    assert "letter" not in jobs[4]
+    line = ai.improve(jobs, {**P, "summary": "Aday, Haziran 2026 mezunu, ali@x.com, +90 500 000 00 00"}, "k", ask=ask, pause=0)
+    a, b, c, k, d = jobs
+    assert a["ai"] == ai.VERSION and a["parts"]["bolum"] == 25 and a["letter"] and a["letterBy"] == ai.LETTER_MODEL
+    assert not b.get("ai") and "letter" not in c and c["block"] and not k.get("ai") and d["letter"].startswith("Haziran")
+    assert "3 ilan" in line["note"] and "2 ön yazı" in line["note"] and not any("ali@" in p or "500 000" in p for p in prompts)
     again, _ = run.merge([a], [mk("a", parts={"bolum": 0})], "2026-12-28")
-    assert again[0]["parts"]["beceri"] == 30 and again[0]["letter"]
+    assert again[0]["letter"] and again[0]["parts"] == a["parts"]
+
+
+def test_puan_sisirme_ve_ogrenci():
+    beymen = conv(title="Microsoft Fabric Data Engineer", description="Microsoft Fabric, SAP, data warehouse and Power BI.")[0]
+    beymen.update(ai=1, parts={"bolum": 25, "beceri": 28, "deneyim": 25, "sehir": 10, "dil": 10})
+    ai.settle(beymen, P)
+    assert beymen["parts"]["bolum"] == 14 and beymen["parts"]["deneyim"] == 17 and ai.total(beymen) < 75
+    assert conv(title="AI Engineer (Compulsory Internship)")[0]["block"] and conv(title="Data Intern", description="You are currently enrolled in a university program.")[0]["block"]
+    assert not conv(title="Data Stajyer", description="4. sınıf öğrencisi veya yeni mezun")[0]["block"] and not conv(title="Data Stajyer", description="Zorunlu staj şartı aranmamaktadır.")[0]["block"]
+    assert conv(title="Data Analyst Professional - Online Facilitation")[1] == "alan dışı"
+
+
+def test_on_yazi_denetimi():
+    facts = "Haziran 2026 mezunu, 30 günlük işi 1 güne indirdi"
+    assert ai.clean_letter(letter("2026 mezunuyum, 30 günü 1 güne indirdim."), facts)["letter"]
+    for bad in ("Son sınıf öğrencisiyim, 2026 mezunu olacağım.", "2026 mezunuyum, 5 yıl deneyimim var.", "Merhaba,"):
+        try:
+            ai.clean_letter(letter(bad), facts)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
 
 
 def test_yapay_zeka_siniri():
