@@ -1,4 +1,4 @@
-"""Kurgu ilanlardan site/data/demo.json üretir. Gerçek veri içermez."""
+"""Kurgu ilanlardan tests/demo.json üretir. Gerçek veri içermez."""
 import json
 import pathlib
 
@@ -25,5 +25,5 @@ for i, (region, title, company, city, mode, years, text) in enumerate(S):
     jobs.append({**j, "url": ""})
 data = {"profile": {"skills": P["skills"], "text": P["summary"]}, "jobs": jobs,
         "runs": [{"id": "demo", "at": "2026-12-27T08:10", "note": "Kurgu tarama kaydı.", "sources": [{"name": "Örnek kaynak", "status": "Okundu", "fit": len(jobs), "note": "Kurgu veri"}]}]}
-(ROOT / "site" / "data" / "demo.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
+(ROOT / "tests" / "demo.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
 print([(j["title"], sum(j["parts"].values())) for j in jobs])

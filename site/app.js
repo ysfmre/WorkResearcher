@@ -42,12 +42,17 @@ function appsV(){
  const g=(t,l,x)=>l.length?`<h2 class="sec">${t}</h2><div class="list">${l.map(j=>item(j,x?x(j):'')).join('')}</div>`:'';
  $('apps').innerHTML=g('Takip maili at',w,j=>`<span class="tag w1">${gap(st[j.id].appliedAt,today())} gündür ses yok</span>`)+['mulakat','teklif','basvurdum','olumsuz','ilgisiz'].map(k=>g(ST[k],by(k).filter(j=>!w.includes(j)),j=>st[j.id]?.appliedAt?`<span class="tag">Başvuru ${E(dt(st[j.id].appliedAt))}</span>`:'')).join('')||'<p class="list empty">Bir ilanı açıp "Başvurdum" dediğinde burada görünür. 7 gün ses çıkmazsa takip maili atmanı hatırlatırım.</p>';
 }
+/* Beceri düzeyi: önce senin işaretin, yoksa profil. İşaretler durumlarla birlikte saklanır ve eşitlenir. */
+const lo=s=>s.toLocaleLowerCase('tr'),mark=a=>st['beceri:'+lo(a)]?.level||'',inProf=a=>(prof.skills||[]).some(s=>lo(s)==lo(a)),hasS=a=>mark(a)?mark(a)=='var':inProf(a);
+const weak=()=>(prof.skills||[]).filter(a=>!hasS(a));
+let mt=0;function move(a){const to=hasS(a)?'eksik':'var';st['beceri:'+lo(a)]={level:(to=='var')==inProf(a)?'':to,updatedAt:today(),ts:Date.now()};const ok=Store.saveState(st);later();mkV();
+ $('mkmsg').textContent=ok?`${a} ${to=='var'?'“Sende olanlar”':'“Eksiklerin”'} listesine taşındı.`:'Kaydedilemedi. Tarayıcı depolaması kapalı olabilir.';clearTimeout(mt);mt=setTimeout(()=>$('mkmsg').textContent='',4000);[...document.querySelectorAll('[data-k]')].find(b=>b.dataset.k==a)?.focus({preventScroll:true})}
 function mkV(){
  const l=jobs.filter(j=>gap(j.firstSeen||today(),today())<30&&(j.asks||[]).length),c={};l.forEach(j=>new Set(j.asks).forEach(a=>c[a]=(c[a]||0)+1));
- const own=new Set((prof.skills||[]).map(s=>s.toLocaleLowerCase('tr'))),has=a=>own.has(a.toLocaleLowerCase('tr'));
+ const has=hasS,top=(l,n)=>l.filter((x,i)=>i<n||mark(x[0]));
  const r=Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr')),miss=r.filter(x=>!has(x[0])),mx=r[0]?.[1]||1,t=miss[0]&&miss[0][1]>1?miss.filter(x=>x[1]==miss[0][1]).slice(0,2).map(x=>x[0]):[];
- const B=x=>`<div class="bar${has(x[0])?'':' no'}"><span>${E(x[0])}</span><i style="width:${x[1]/mx*100}%"></i><span class="m">${x[1]} ilan</span></div>`;
- $('mk').innerHTML=l.length?`<h2 class="lead">${t.length?`En çok istenen eksiğin: ${E(t.join(' ve '))}`:'Tekrarlayan bir eksik henüz görünmüyor'}</h2><p class="m" style="margin:10px 0 0">Son 30 günde kaydedilen ${l.length} ilana göre. ${l.length<40?'İlan sayısı az, sonuç henüz kaba bir işaret.':''}</p><h3 class="sec">Sende olanlar</h3>${r.filter(x=>has(x[0])).slice(0,10).map(B).join('')||'<p class="m">Kayıt yok</p>'}<h3 class="sec">Eksik ya da belgesiz olanlar</h3>${miss.slice(0,12).map(B).join('')||'<p class="m">Kayıt yok</p>'}`:'<p class="m">Pazar özeti için henüz ilan yok.</p>';
+ const B=x=>`<div class="bar${has(x[0])?'':' no'}"><span>${E(x[0])}</span><i style="width:${x[1]/mx*100}%"></i><span class="m">${x[1]} ilan${mark(x[0])?', sen taşıdın':''}</span><button data-k="${E(x[0])}" aria-label="${E(x[0])}: ${has(x[0])?'eksiklerime taşı':'sende olanlara taşı'}">${has(x[0])?'Eksiğe taşı':'Bende var'}</button></div>`;
+ $('mk').innerHTML=l.length?`<h2 class="lead">${t.length?`En çok istenen eksiğin: ${E(t.join(' ve '))}`:'Tekrarlayan bir eksik henüz görünmüyor'}</h2><p class="m" style="margin:10px 0 0">Son 30 günde kaydedilen ${l.length} ilana göre. ${l.length<40?'İlan sayısı az, sonuç henüz kaba bir işaret.':''}</p><p class="m">Katılmadığın beceriyi yanındaki düğmeyle öbür listeye taşı.</p><h3 class="sec">Sende olanlar</h3>${top(r.filter(x=>has(x[0])),10).map(B).join('')||'<p class="m">Kayıt yok</p>'}<h3 class="sec">Eksiklerin</h3>${top(miss,12).map(B).join('')||'<p class="m">Kayıt yok</p>'}`:'<p class="m">Pazar özeti için henüz ilan yok.</p>';
 }
 function srcV(){
  const r=[...runs].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -60,7 +65,7 @@ function dlgV(){
  ${j.block?`<p class="warn"><b>Engel:</b> ${E(j.block)}</p>`:''}${j.region=='vize'?'<p class="warn">Bu iş için o ülkeye taşınman gerekir. Vize garanti değildir. Kimseye vize, evrak veya danışmanlık parası gönderme.</p>':''}${j.trust?`<p><b>Güven kontrolü:</b> ${E(j.trust)}</p>`:''}
  <div class="row">${u?`<a class="btn pri" target="_blank" rel="noopener" href="${E(u)}">İlana git</a>`:''}<select id="dst" aria-label="Durum" style="width:auto;flex:1">${Object.entries(ST).map(([k,n])=>`<option value="${k}"${k==S(j)?' selected':''}>${n}</option>`).join('')}</select></div><p class="m" id="dmsg" role="status" style="margin-top:-12px"></p>
  <div${j.manual||j.noscore?' hidden':''}><h3>Uyum ${score(j)} / 100</h3><p class="m">${j.ai?'Yapay zekâ ilanı okuyarak puanladı.':'Sabit kurallarla puanlandı.'}</p>${Object.entries(PM).map(([k,[n,m]])=>{const v=+j.parts?.[k]||0;return `<div class="pt"><span>${n}</span><u><i style="width:${v/m*100}%"></i></u><span class="m">${v} / ${m}</span></div>`}).join('')}</div>
- ${j.fits?.length?`<div><h3>Uyan</h3>${L(j.fits)}</div>`:''}${j.gaps?.length?`<div><h3>Eksik veya sınırda</h3>${L(j.gaps)}</div>`:''}${j.check?`<p class="m">${E(j.check)}</p>`:''}
+ ${j.fits?.length?`<div><h3>Uyan</h3>${L(j.fits)}</div>`:''}${j.gaps?.length?`<div><h3>Eksik veya sınırda</h3>${L(j.gaps)}</div>`:''}${(j.asks||[]).some(a=>weak().some(w=>lo(w)==lo(a)))?`<p><b>Kendini zayıf gördüğün:</b> ${E(j.asks.filter(a=>weak().some(w=>lo(w)==lo(a))).join(', '))}</p>`:''}${j.check?`<p class="m">${E(j.check)}</p>`:''}
  <div><h3>Ön yazı</h3><textarea id="dl" rows="8" aria-label="Ön yazı" placeholder="Ön yazını buraya yaz veya yapıştır">${E(let_||'')}</textarea><div class="row" style="margin-top:8px"><button data-copy>Ön yazıyı kopyala</button><button data-write>Claude için istem kopyala</button></div></div>
  ${j.bullets?.length?`<div><h3>CV’nde öne çıkar</h3>${L(j.bullets)}</div>`:''}${j.talk?`<div><h3>Mülakatta eksiğini anlat</h3><p>${E(j.talk)}</p></div>`:''}
  <div><h3>Notların</h3><textarea id="dnote" rows="4" placeholder="Görüştüğün kişi, tarih, maaş">${E(s.note||'')}</textarea></div>`;
@@ -75,36 +80,34 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 $('q').oninput=jobsV;$('dx').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{flush();open=null;all()});addEventListener('pagehide',flush);
 $('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.o)show(d.o);else if(d.b){const l=pick().filter(j=>slot(score(j))==+d.b).sort((x,y)=>score(y)-score(x)),i=l.findIndex(j=>j.id==sel);sel=l[(i+1)%l.length].id;jobsV();document.querySelector(`[data-b="${d.b}"]`)?.focus({preventScroll:true})}else if(d.f){f=d.f;sel=null;jobsV()}else if('low'in d){low=!low;jobsV()}
+ if(d.o)show(d.o);else if(d.k)move(d.k);else if(d.b){const l=pick().filter(j=>slot(score(j))==+d.b).sort((x,y)=>score(y)-score(x)),i=l.findIndex(j=>j.id==sel);sel=l[(i+1)%l.length].id;jobsV();document.querySelector(`[data-b="${d.b}"]`)?.focus({preventScroll:true})}else if(d.f){f=d.f;sel=null;jobsV()}else if('low'in d){low=!low;jobsV()}
  else if(d.s){const a=pick().sort((x,y)=>score(y)-score(x)),i=Math.max(0,a.findIndex(j=>j.id==sel));sel=a[(i+ +d.s+a.length)%a.length].id;jobsV();document.querySelector(`[data-s="${d.s}"]`)?.focus()}
  else if('copy'in d){try{await navigator.clipboard.writeText($('dl').value);b.textContent='Kopyalandı'}catch{b.textContent='Metni seçip kopyala'}}
- else if('write'in d){const j=jobs.find(x=>x.id==open);const t=`Aşağıdaki adayın ağzından bu ilan için 130-160 kelimelik, doğal bir ön yazı yaz. İlan İngilizce ise İngilizce yaz. Yalnız profilde geçen gerçekleri kullan, eksik beceriyi varmış gibi yazma.\n\nADAY\n${prof.text}\n\nİLAN\n${j.title}, ${j.company}, ${j.city||''}\n${j.text||''}`;try{await navigator.clipboard.writeText(t);b.textContent='İstem kopyalandı, Claude’a yapıştır'}catch{b.textContent='Kopyalanamadı'}}
+ else if('write'in d){const j=jobs.find(x=>x.id==open);const t=`Aşağıdaki adayın ağzından bu ilan için 130-160 kelimelik, doğal bir ön yazı yaz. İlan İngilizce ise İngilizce yaz. Yalnız profilde geçen gerçekleri kullan, eksik beceriyi varmış gibi yazma.\n\nADAY\n${prof.text}${weak().length?`\nKendini zayıf gördüğü beceriler, güçlü gibi yazma: ${weak().join(', ')}`:''}\n\nİLAN\n${j.title}, ${j.company}, ${j.city||''}\n${j.text||''}`;try{await navigator.clipboard.writeText(t);b.textContent='İstem kopyalandı, Claude’a yapıştır'}catch{b.textContent='Kopyalanamadı'}}
 });
 $('dlg').addEventListener('change',e=>{if(e.target.id=='dst'){const v=e.target.value,o={status:v};if(v=='basvurdum'&&!st[open]?.appliedAt)o.appliedAt=today();save(open,o)}});
 $('dlg').addEventListener('input',e=>{if(e.target.id=='dnote'||e.target.id=='dl'){clearTimeout(nt);nt=setTimeout(flush,900)}});
 $('addf').onsubmit=e=>{e.preventDefault();const id='el-'+Date.now().toString(36),j={id,title:$('at').value.trim(),company:$('ac').value.trim(),url:$('au').value.trim(),source:'Kendin ekledin',region:'tr',manual:true,parts:{},firstSeen:today(),lastSeen:today()};own.push(j);jobs.push(j);Store.saveOwn(own);save(id,{status:'basvurdum',appliedAt:today()});e.target.reset();all()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,state:st,own})],{type:'application/json'}));a.download='is-arama-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||typeof d.state!='object'||!Array.isArray(d.own))throw 0;st={...st,...d.state};const ids=new Set(own.map(j=>j.id));d.own.filter(j=>j&&j.id&&!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)});Store.saveState(st);Store.saveOwn(own);all();$('bmsg').textContent='Yedek yüklendi'}catch{$('bmsg').textContent='Bu dosya bir panel yedeği değil.'}e.target.value=''};
-let lt=0,busy=false;const later=()=>{if(Sync.token&&!Store.demo){clearTimeout(lt);lt=setTimeout(syncNow,2500)}};
+let lt=0,busy=false;const later=()=>{if(Sync.token){clearTimeout(lt);lt=setTimeout(syncNow,2500)}};
 const smsg=t=>$('smsg').textContent=t;
-async function syncNow(){if(!Sync.token||Store.demo||busy)return;busy=true;clearTimeout(lt);smsg('Eşitleniyor');try{for(let i=0;;i++){const r=await Sync.pull();if(r){st=Sync.merge(st,r.state||{});const ids=new Set(own.map(j=>j.id));(r.own||[]).filter(j=>!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)})}
+async function syncNow(){if(!Sync.token||busy)return;busy=true;clearTimeout(lt);smsg('Eşitleniyor');try{for(let i=0;;i++){const r=await Sync.pull();if(r){st=Sync.merge(st,r.state||{});const ids=new Set(own.map(j=>j.id));(r.own||[]).filter(j=>!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)})}
  const now=JSON.stringify([st,own]);if(r&&now==JSON.stringify([r.state,r.own]))break;try{await Sync.push({state:st,own});break}catch(e){if(e.status!=409||i>2)throw e}}Store.saveState(st);Store.saveOwn(own);if(!open)all();smsg('Eşitlendi '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}catch(e){smsg(e.status==401||e.status==403?'GitHub anahtarı geçersiz veya yetkisi yok.':'Eşitlenemedi, notların bu cihazda duruyor.')}busy=false;syncUI()}
-const syncUI=()=>{$('sform').hidden=!!Sync.token||Store.demo;$('sbtn').hidden=!Sync.token};
+const syncUI=()=>{$('sform').hidden=!!Sync.token;$('sbtn').hidden=!Sync.token};
 $('sform').onsubmit=async e=>{e.preventDefault();smsg('Bağlanıyor');try{await Sync.connect($('stok').value.trim());$('stok').value='';await syncNow()}catch{Sync.forget();smsg('Bağlanamadı. Anahtarı ve depo iznini kontrol et.')}syncUI()};
 $('snow').onclick=syncNow;$('soff').onclick=()=>{Sync.forget();smsg('Bu cihazda eşitleme kapatıldı.');syncUI()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){fresh();syncNow()}});
 /* Açık sayfa yeni taramayı kendisi alır: sekmeye dönünce ve 10 dakikada bir bakar. */
-let iv=null,seen=0;async function fresh(){if(!iv||Store.demo||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,Sync.password);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
+let iv=null,seen=0;async function fresh(){if(!iv||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,Sync.password);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
 setInterval(fresh,6e5);
-function start(d,demo){Store.demo=demo;own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;$('demo').hidden=!demo;route();all();syncUI()}
-document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=Pixel.svg(Pixel[e.dataset.art],/man|step/.test(e.dataset.art)?3:4));
+function start(d){own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;route();all();syncUI()}
+document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=Pixel.svg(Pixel[e.dataset.art],/man|step/.test(e.dataset.art)?3:e.tagName=='I'?2:4));
 $('gb').innerHTML=[8,17,12,25,15,20,9].map((n,i)=>Pixel.tower(n,1+i%3,3)).join('');
 const root=document.documentElement,dark=()=>root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches,temaV=()=>$('tema').textContent=dark()?'Gündüz yap':'Gece yap';
 $('tema').onclick=()=>{root.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('panel:tema',root.dataset.theme)}catch{}temaV()};temaV();
 let rw=innerWidth<760;addEventListener('resize',()=>{if(rw!=innerWidth<760){rw=!rw;if(got.jobs)jobsV()}});
-const demo=async()=>start(await(await fetch('data/demo.json')).json(),true);
-$('gdemo').onclick=()=>demo().catch(()=>$('gmsg').textContent='Örnek veri açılamadı.');
-(async()=>{const box=await Store.box();if(!box){$('gmsg').textContent='Henüz kendi verin toplanmamış. Örnek verilerle gezebilirsin.';return}
+(async()=>{const box=await Store.box();if(!box){$('gmsg').textContent='Veri dosyasına ulaşılamadı. İnternetini kontrol edip sayfayı yenile.';return}
  $('gmsg').textContent='Veriler şifreli. Açmak için parolanı gir.';$('gform').hidden=false;
- $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const now=await Store.box()||box,p=$('pw').value,d=await Store.open(now,p);$('pw').value='';iv=now.iv;seen=Date.now();start(d,false);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
+ $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const now=await Store.box()||box,p=$('pw').value,d=await Store.open(now,p);$('pw').value='';iv=now.iv;seen=Date.now();start(d);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
 }

@@ -32,13 +32,11 @@ Parolayı değiştirirsen `site/data/panel.enc.json` dosyasını sil, yoksa eski
 ```bash
 pip install -r requirements.txt
 python -m pytest -q
-python make_demo.py
-python -m http.server -d site
 ```
 
 ## Veri kaynakları
 
-- [freehire](https://freehire.me/docs/api): anahtarsız kullanım kişisel ve ticari olmayan işler içindir. Bu yüzden gerçek ilanlar şifreli durur, açık demo yalnız kurgu veri içerir.
+- [freehire](https://freehire.me/docs/api): anahtarsız kullanım kişisel ve ticari olmayan işler içindir. Bu yüzden gerçek ilanlar şifreli durur.
 - Techcareer ve Youthall: liste sayfaları ve ilanların schema.org kaydı, saniyede en fazla bir istekle.
 - Kariyer Kapısı RSS: kamu ilanları, puansız listelenir.
 

@@ -1,8 +1,7 @@
 "use strict";
 /* Veri katmanı: şifreli dosyayı açar, durum ve notları tarayıcıda saklar. */
 const Store = {
-  demo: false,
-  key(name) { return `panel:${this.demo ? "demo" : "ben"}:${name}`; },
+  key(name) { return `panel:ben:${name}`; },
   read(name, empty) { try { return JSON.parse(localStorage.getItem(this.key(name))) ?? empty; } catch { return empty; } },
   write(name, value) { try { localStorage.setItem(this.key(name), JSON.stringify(value)); return true; } catch { return false; } },
   state() { return this.read("durum", {}); },

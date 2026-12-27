@@ -1,7 +1,7 @@
 "use strict";
 /* Piksel çizimler: her harf bir renk, her karakter bir piksel. */
 const Pixel = {
-  colors: { K: "#1b2450", S: "#f2b98b", H: "#4a2c24", Y: "#ffc93c", E: "#1b2450", M: "#b5533c", R: "#e4573d", D: "#b53c2c", P: "#3c5aa8", O: "#1b2450", L: "#8a5a34", T: "#5f3b20", W: "#ffffff", G: "#c9dbe8", N: "#f6e7b0", V: "#dcc77e", U: "#7650b5", Z: "#5c3c94", Q: "#59627f" },
+  colors: { K: "#1b2450", S: "#f2b98b", H: "#4a2c24", Y: "#ffc93c", E: "#1b2450", M: "#b5533c", R: "#e4573d", D: "#b53c2c", P: "#3c5aa8", O: "#1b2450", L: "#8a5a34", T: "#5f3b20", W: "#ffffff", G: "#c9dbe8", N: "#f6e7b0", V: "#dcc77e", U: "#7650b5", Z: "#5c3c94", Q: "#59627f", I: "currentColor" },
   svg(rows, u = 1, cls = "") {
     const w = Math.max(...rows.map(r => r.length)), h = rows.length; let s = "";
     rows.forEach((r, y) => { for (let x = 0; x < r.length;) { const c = r[x]; let n = 1; while (r[x + n] === c) n++; if (this.colors[c]) s += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${this.colors[c]}"/>`; x += n; } });
@@ -13,6 +13,10 @@ const Pixel = {
   sun: ["...YYYYYY...", "..YYYYYYYY..", ".YYYYYYYYYY.", "YYYYYYYYYYYY", "YYYYYYYYYYYY", "YYYYYYYYYYYY", "YYYYYYYYYYYY", ".YYYYYYYYYY.", "..YYYYYYYY..", "...YYYYYY..."],
   moon: ["...NNNNNN...", "..NNNNNNNN..", ".NNVVNNNNNN.", "NNNVVNNNNNNN", "NNNNNNNNVNNN", "NNNNNNNNNNNN", "NNVNNNNNNNNN", ".NNNNNVVNNN.", "..NNNNVVNN..", "...NNNNNN..."],
   cloud: ["......WWWW........", "...WWWWWWWWW......", "..WWWWWWWWWWWWW...", ".WWWWWWWWWWWWWWWW.", "WWWWWWWWWWWWWWWWWW", ".GGGGGGGGGGGGGGGG."],
+  case: ["...IIII...", "...I..I...", "IIIIIIIIII", "I........I", "IIII..IIII", "I..IIII..I", "I........I", "IIIIIIIIII"],
+  form: [".IIIIIII..", ".I.....II.", ".I.III..I.", ".I......I.", ".I.IIII.I.", ".I......I.", ".I.III..I.", ".IIIIIIII."],
+  chart: ["........II", "........II", "....II..II", "....II..II", "II..II..II", "II..II..II", "..........", "IIIIIIIIII"],
+  dish: ["I...II...I", "I.I.II.I.I", "I.I.II.I.I", "I...II...I", "....II....", "....II....", "...IIII...", "..IIIIII.."],
   mail: ["KKKKKKKKKK", "KWKWWWWKWK", "KWWKWWKWWK", "KWWWKKWWWK", "KWWWWWWWWK", "KKKKKKKKKK"],
   stop: ["RRWWRRWWRR", "RWWRRWWRRW", "WWRRWWRRWW", ".KK....KK.", ".KK....KK.", ".KK....KK."],
   /* Bir puan aralığının binası: yanan her pencere bir ilan. */
