@@ -274,5 +274,5 @@ def test_mezuniyete_kadar_staj_ve_yari_zamanli():
 
 
 def test_eczacilik_isteyen_ilan_isaretlenir():
-    assert "Eczacılık" in lab("Laboratuvar Stajyeri", "İlaç. Eczacılık Fakültelerinde okuyan")[0]["block"]
-    assert not lab("Laboratuvar Stajyeri", "İlaç. Eczacılık Fakültesi veya Biyoloji okuyan")[0]["block"]
+    assert "Eczacılık" in lab("Kalite Stajyeri", "İlaç. Eczacılık Fakültelerinde okuyan")[0]["block"]
+    assert not lab("Kalite Stajyeri", "İlaç. Eczacılık Fakültesi veya Biyoloji okuyan")[0]["block"]
