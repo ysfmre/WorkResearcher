@@ -246,3 +246,13 @@ def test_ikinci_profil_ogrenci():
         raise AssertionError
     except ValueError:
         pass
+
+
+def test_maas():
+    pay = rules.monthly_pay
+    assert pay({}, "Maaş: 55.000 - 72.500 TL net") == 72500 and pay({}, "Ciromuz 90.000 TL") is None and pay({}, "Ücret 2.500.000 TL") is None
+    assert pay({"salary_currency": "TRY", "salary_max": 60000, "salary_period": "month"}, "") == 60000 and pay({}, "maaş yazmıyor") is None
+    kind = {**LAB, "min_salary": 70000}
+    low = rules.score({"title": "Kalite Stajyeri"}, "İlaç stajı, net ücret 40.000 TL", "tr", kind)
+    high = rules.score({"title": "Kalite Uzmanı"}, "İlaç, maaş 75.000 TL", "tr", kind)
+    assert "hedefinin altında" in " ".join(low["gaps"]) and "75.000" in " ".join(high["fits"])

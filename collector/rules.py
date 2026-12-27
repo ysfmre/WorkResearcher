@@ -102,6 +102,20 @@ def reject(job, text, region, profile):
     return None
 
 
+def monthly_pay(job, text):
+    """İlanda yazan aylık TL ücretin üst sınırı. Yazmıyorsa None."""
+    if str(job.get("salary_currency") or "").upper() == "TRY" and str(job.get("salary_period") or "month").startswith("month"):
+        top = job.get("salary_max") or job.get("salary_min")
+        if top and 15_000 <= float(top) <= 1_000_000:
+            return int(float(top))
+    found = []
+    for m in re.finditer(r"(?<![\d.,])(\d{2,3})[. ]?(\d{3})(?:,\d{2})?\s*(?:₺|TL\b|TRY\b)", text):
+        if re.search(r"maaş|ücret|salary|net\b", text[max(0, m.start() - 60):m.end() + 20], re.I):
+            found.append(int(m[1] + m[2]))
+    found = [x for x in found if 15_000 <= x <= 1_000_000]
+    return max(found, default=None)
+
+
 def score(job, text, region, profile):
     """Her parçanın puanını, uyan ve eksik maddeleri açıklamasıyla döndürür."""
     fits, gaps, parts = [], [], {}
@@ -134,6 +148,10 @@ def score(job, text, region, profile):
     if years and years >= 2:
         gaps.append(f"En az {years:g} yıl deneyim istiyor")
 
+    pay, goal = monthly_pay(job, text), profile.get("min_salary")
+    if pay and goal:
+        money = f"{pay:,}".replace(",", ".")
+        (fits if pay >= goal else gaps).append(f"İlanda yazan ücret {money} TL" + ("" if pay >= goal else ", hedefinin altında"))
     if profile.get("student"):
         if EARLY.search(f"{job.get('title', '')} {text}"):
             parts["deneyim"] = max(parts["deneyim"], 21) if years is None else parts["deneyim"]
