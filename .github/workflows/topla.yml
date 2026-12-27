@@ -1,7 +1,11 @@
 name: İlanları topla ve siteyi yayımla
 on:
   schedule:
-    - cron: "10 5,13 * * *" # Türkiye saatiyle 08.10 ve 16.10
+    # GitHub zamanlanmış işleri saatlerce geciktirebilir. Her tarama için üç deneme var; veri tazeyse sonrakiler atlanır.
+    # Türkiye saatiyle 06.23, 07.07, 08.10 ve 14.23, 15.07, 16.10
+    - cron: "23 3,11 * * *"
+    - cron: "7 4,12 * * *"
+    - cron: "10 5,13 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,7 +19,24 @@ concurrency:
   group: panel
   cancel-in-progress: false
 jobs:
+  gerek:
+    runs-on: ubuntu-latest
+    outputs:
+      tara: ${{ steps.bak.outputs.tara }}
+    steps:
+      - id: bak
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=evet
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            S=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=site/data/panel.enc.json&per_page=1" -q '.[0].commit.committer.date' || true)
+            if [ -n "$S" ] && [ $(( $(date +%s) - $(date -d "$S" +%s) )) -lt 14400 ]; then T=hayir; echo "::notice title=Atlandı::Son tarama 4 saatten yeni."; fi
+          fi
+          echo "tara=$T" >> "$GITHUB_OUTPUT"
   panel:
+    needs: gerek
+    if: ${{ needs.gerek.outputs.tara == 'evet' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

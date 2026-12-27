@@ -81,11 +81,14 @@ async function syncNow(){if(!Sync.token||Store.demo||busy)return;busy=true;clear
 const syncUI=()=>{$('sform').hidden=!!Sync.token||Store.demo;$('sbtn').hidden=!Sync.token};
 $('sform').onsubmit=async e=>{e.preventDefault();smsg('Bağlanıyor');try{await Sync.connect($('stok').value.trim());$('stok').value='';await syncNow()}catch{Sync.forget();smsg('Bağlanamadı. Anahtarı ve depo iznini kontrol et.')}syncUI()};
 $('snow').onclick=syncNow;$('soff').onclick=()=>{Sync.forget();smsg('Bu cihazda eşitleme kapatıldı.');syncUI()};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')syncNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){fresh();syncNow()}});
+/* Açık sayfa yeni taramayı kendisi alır: sekmeye dönünce ve 10 dakikada bir bakar. */
+let iv=null,seen=0;async function fresh(){if(!iv||Store.demo||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,Sync.password);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
+setInterval(fresh,6e5);
 function start(d,demo){Store.demo=demo;own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;$('demo').hidden=!demo;route();all();syncUI()}
 const demo=async()=>start(await(await fetch('data/demo.json')).json(),true);
 $('gdemo').onclick=()=>demo().catch(()=>$('gmsg').textContent='Örnek veri açılamadı.');
 (async()=>{const box=await Store.box();if(!box){$('gmsg').textContent='Henüz kendi verin toplanmamış. Örnek verilerle gezebilirsin.';return}
  $('gmsg').textContent='Veriler şifreli. Açmak için parolanı gir.';$('gform').hidden=false;
- $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const d=await Store.open(box,$('pw').value);const p=$('pw').value;$('pw').value='';start(d,false);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
+ $('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';try{const now=await Store.box()||box,p=$('pw').value,d=await Store.open(now,p);$('pw').value='';iv=now.iv;seen=Date.now();start(d,false);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{$('gmsg').textContent='Parola yanlış. Yeniden dene.'}}})();
 }
