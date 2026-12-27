@@ -83,7 +83,9 @@ nav a[aria-current]{color:#1b2450;background:var(--gold);box-shadow:inset 0 -4px
 .pt u{display:block;height:16px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 10px);text-decoration:none}
 
 /* Detay */
-dialog{border:0;padding:0;margin:0 0 0 auto;width:min(620px,100%);max-width:none;height:100dvh;max-height:none;background:var(--pan);color:var(--ink);overflow-y:auto;border-left:4px solid var(--edge)}
+dialog{border:0;padding:0;margin:auto;inset:0;width:min(720px,calc(100vw - 30px));max-width:none;height:min(720px,calc(100dvh - 40px));max-height:none;background:var(--pan);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--box)}
+dialog[open]{animation:pop .16s steps(4)}@keyframes pop{from{transform:scale(.9)}}
+body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:rgb(9 12 34/.65)}
 .dh{position:sticky;top:0;background:var(--pan);display:flex;justify-content:space-between;align-items:center;padding:9px 18px;border-bottom:4px solid var(--edge);z-index:2}
 .db{padding:20px 18px 60px;display:grid;gap:22px}.db h2{font-size:36px}.db h3{font-size:27px;margin-bottom:8px}
