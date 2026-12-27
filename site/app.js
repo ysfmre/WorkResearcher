@@ -14,13 +14,24 @@ const S=j=>st[j.id]?.status||'yeni',url=u=>/^https:\/\//.test(u||'')?u:'';
 const live=()=>jobs.filter(j=>S(j)=='yeni'&&!(j.deadline&&gap(today(),j.deadline)<0));
 const pick=()=>live().filter(j=>!j.noscore);
 const vis=()=>{const q=$('q').value.trim().toLocaleLowerCase('tr');return live().filter(j=>(f=='hepsi'?!j.noscore||q:(j.region||'tr')==f)&&(low||q||j.noscore||score(j)>=70)&&(!q||[j.title,j.company,j.city,...(j.asks||[])].join(' ').toLocaleLowerCase('tr').includes(q))).sort((a,b)=>score(b)-score(a)||String(b.posted).localeCompare(String(a.posted)))};
-const item=(j,x='')=>`<button class="li" data-o="${E(j.id)}"><b>${j.manual||j.noscore?'':score(j)}</b><span><strong>${E(j.title)}</strong><span class="m">${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</span>${j.block?'<span class="tag w1">Engel var</span>':''}${j.region=='vize'?'<span class="tag w1">Taşınma gerekir</span>':''}${j.letter?'<span class="tag">Paket hazır</span>':''}${j.risky?'<span class="tag w1">Riskli işaret</span>':''}${j.firstSeen==today()?'<span class="tag">Bugün geldi</span>':''}${j.deadline?`<span class="tag${gap(today(),j.deadline)<8?' w1':''}">Son gün ${E(dt(j.deadline))}</span>`:''}${x}</span></button>`;
+const item=(j,x='')=>`<button class="li" data-o="${E(j.id)}"><b>${j.manual||j.noscore?'':score(j)}</b><span><strong>${E(j.title)}</strong><span class="m">${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</span>${j.block?`<span class="tag w1">${Pixel.svg(Pixel.stop,1.5)}Engel var</span>`:''}${j.region=='vize'?'<span class="tag w1">Taşınma gerekir</span>':''}${j.letter?`<span class="tag ok">${Pixel.svg(Pixel.mail,1.5)}Paket hazır</span>`:''}${j.risky?'<span class="tag w1">Riskli işaret</span>':''}${j.firstSeen==today()?'<span class="tag">Bugün geldi</span>':''}${j.deadline?`<span class="tag${gap(today(),j.deadline)<8?' w1':''}">Son gün ${E(dt(j.deadline))}</span>`:''}${x}</span></button>`;
+/* Şehir: 40 altı ve 5'er puanlık 12 aralık. */
+const slot=n=>n<40?0:Math.min(12,Math.floor((n-40)/5)+1),name=i=>i?`${35+i*5} ile ${i==12?100:39+i*5} arası`:'40 altı';
+let at=-1,wt=0;
+function cityV(all,c){
+ const b=Array.from({length:13},()=>[]);all.forEach(j=>b[slot(score(j))].push(j));
+ const mx=Math.max(1,...b.map(x=>x.length)),u=innerWidth<760?2:4,cur=c?slot(score(c)):8;
+ $('bld').innerHTML=b.map((l,i)=>l.length?`<button data-b="${i}" class="${i==cur?'on':''}${i>6?' hi':''}" aria-label="${name(i)} puan, ${l.length} ilan"><b>${l.length}</b>${Pixel.tower(mx>42?Math.max(1,Math.round(l.length/mx*42)):l.length,1+i%3,u)}</button>`:'<span></span>').join('');
+ $('lbl').innerHTML=b.map((_,i)=>`<span class="${i>6?'hi':''}">${i?(i%2?35+i*5:''):'0'}</span>`).join('');
+ const me=$('me');me.style.left=`clamp(24px,${(cur+.5)/13*100}%,100% - 22px)`;
+ if(at>=0&&at!=cur){me.classList.toggle('back',cur<at);me.classList.add('go');clearTimeout(wt);wt=setTimeout(()=>me.classList.remove('go'),650)}at=cur;
+}
 function jobsV(){
  const all=pick().sort((a,b)=>score(b)-score(a)),v=vis(),lowN=pick().filter(j=>score(j)<70).length;
  let c=v.filter(j=>!j.noscore).find(j=>j.id==sel)||all.find(j=>j.id==sel)||all[0];
  $('read').innerHTML=c?`<div class="n">${score(c)}</div><div><h2>${E(c.title)}</h2><p>${E([c.company,c.city].filter(Boolean).join(', '))}</p><p class="m">${E(c.block||c.why||'')}</p></div><div class="row a"><button class="pri" data-o="${E(c.id)}">${'Detayı aç'}</button>${all.length>1?'<button data-s="-1">Önceki</button><button data-s="1">Sonraki</button>':''}</div>`
  :`<div class="n">0</div><div><h2>${got.jobs?'Bekleyen ilan yok':err?'Verilere ulaşılamadı':'İlanlar yükleniyor'}</h2><p class="m">${E(err||(got.jobs?'Yeni tarama gelince ilanlar burada sıralanır.':''))}</p></div>`;
- const seen={};$('scale').innerHTML='<div class="zone"><b>70 üstü</b></div>'+Array.from({length:21},(_,i)=>`<i style="left:${i*5}%;height:${i%2?8:14}px"></i>`).join('')+[0,50,70,100].map(n=>`<span style="left:${n}%;${n==0?'transform:none':n==100?'transform:translateX(-100%)':''}">${n}</span>`).join('')+all.map(j=>{const s=score(j),k=seen[s]=(seen[s]||0)+1;return `<button data-p="${E(j.id)}" class="${j==c?'on':''}" style="left:${s}%;height:${j==c?64:Math.max(18,46-k*9)}px" aria-label="${E(j.title)}, ${s} puan"></button>`}).join('');
+ cityV(all,c);
  $('chips').innerHTML=Object.entries(F).map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==f}">${n}</button>`).join('')+`<button class="chip" data-low aria-pressed="${low}">70 altını göster (${lowN})</button>`;
  $('jobs').innerHTML=v.map(j=>item(j)).join('')||`<p class="empty">${got.jobs?'Bu filtrede bekleyen ilan yok.':'Yükleniyor'}</p>`;
 }
@@ -36,7 +47,7 @@ function mkV(){
  const own=new Set((prof.skills||[]).map(s=>s.toLocaleLowerCase('tr'))),has=a=>own.has(a.toLocaleLowerCase('tr'));
  const r=Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr')),miss=r.filter(x=>!has(x[0])),mx=r[0]?.[1]||1,t=miss[0]&&miss[0][1]>1?miss.filter(x=>x[1]==miss[0][1]).slice(0,2).map(x=>x[0]):[];
  const B=x=>`<div class="bar${has(x[0])?'':' no'}"><span>${E(x[0])}</span><i style="width:${x[1]/mx*100}%"></i><span class="m">${x[1]} ilan</span></div>`;
- $('mk').innerHTML=l.length?`<h2 style="font-size:clamp(28px,7vw,46px);max-width:18ch">${t.length?`En çok istenen eksiğin: ${E(t.join(' ve '))}`:'Tekrarlayan bir eksik henüz görünmüyor'}</h2><p class="m" style="margin:10px 0 0">Son 30 günde kaydedilen ${l.length} ilana göre. ${l.length<40?'İlan sayısı az, sonuç henüz kaba bir işaret.':''}</p><h3 class="sec">Sende olanlar</h3>${r.filter(x=>has(x[0])).slice(0,10).map(B).join('')||'<p class="m">Kayıt yok</p>'}<h3 class="sec">Eksik ya da belgesiz olanlar</h3>${miss.slice(0,12).map(B).join('')||'<p class="m">Kayıt yok</p>'}`:'<p class="m">Pazar özeti için henüz ilan yok.</p>';
+ $('mk').innerHTML=l.length?`<h2 class="lead">${t.length?`En çok istenen eksiğin: ${E(t.join(' ve '))}`:'Tekrarlayan bir eksik henüz görünmüyor'}</h2><p class="m" style="margin:10px 0 0">Son 30 günde kaydedilen ${l.length} ilana göre. ${l.length<40?'İlan sayısı az, sonuç henüz kaba bir işaret.':''}</p><h3 class="sec">Sende olanlar</h3>${r.filter(x=>has(x[0])).slice(0,10).map(B).join('')||'<p class="m">Kayıt yok</p>'}<h3 class="sec">Eksik ya da belgesiz olanlar</h3>${miss.slice(0,12).map(B).join('')||'<p class="m">Kayıt yok</p>'}`:'<p class="m">Pazar özeti için henüz ilan yok.</p>';
 }
 function srcV(){
  const r=[...runs].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -64,7 +75,7 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 $('q').oninput=jobsV;$('dx').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{flush();open=null;all()});addEventListener('pagehide',flush);
 $('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.o)show(d.o);else if(d.p){sel=d.p;jobsV()}else if(d.f){f=d.f;sel=null;jobsV()}else if('low'in d){low=!low;jobsV()}
+ if(d.o)show(d.o);else if(d.b){const l=pick().filter(j=>slot(score(j))==+d.b).sort((x,y)=>score(y)-score(x)),i=l.findIndex(j=>j.id==sel);sel=l[(i+1)%l.length].id;jobsV();document.querySelector(`[data-b="${d.b}"]`)?.focus({preventScroll:true})}else if(d.f){f=d.f;sel=null;jobsV()}else if('low'in d){low=!low;jobsV()}
  else if(d.s){const a=pick().sort((x,y)=>score(y)-score(x)),i=Math.max(0,a.findIndex(j=>j.id==sel));sel=a[(i+ +d.s+a.length)%a.length].id;jobsV();document.querySelector(`[data-s="${d.s}"]`)?.focus()}
  else if('copy'in d){try{await navigator.clipboard.writeText($('dl').value);b.textContent='Kopyalandı'}catch{b.textContent='Metni seçip kopyala'}}
  else if('write'in d){const j=jobs.find(x=>x.id==open);const t=`Aşağıdaki adayın ağzından bu ilan için 130-160 kelimelik, doğal bir ön yazı yaz. İlan İngilizce ise İngilizce yaz. Yalnız profilde geçen gerçekleri kullan, eksik beceriyi varmış gibi yazma.\n\nADAY\n${prof.text}\n\nİLAN\n${j.title}, ${j.company}, ${j.city||''}\n${j.text||''}`;try{await navigator.clipboard.writeText(t);b.textContent='İstem kopyalandı, Claude’a yapıştır'}catch{b.textContent='Kopyalanamadı'}}
@@ -86,6 +97,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 let iv=null,seen=0;async function fresh(){if(!iv||Store.demo||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,Sync.password);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
 setInterval(fresh,6e5);
 function start(d,demo){Store.demo=demo;own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;$('demo').hidden=!demo;route();all();syncUI()}
+document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=Pixel.svg(Pixel[e.dataset.art],/man|step/.test(e.dataset.art)?3:4));
+$('gb').innerHTML=[8,17,12,25,15,20,9].map((n,i)=>Pixel.tower(n,1+i%3,3)).join('');
+const root=document.documentElement,dark=()=>root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches,temaV=()=>$('tema').textContent=dark()?'Gündüz yap':'Gece yap';
+$('tema').onclick=()=>{root.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('panel:tema',root.dataset.theme)}catch{}temaV()};temaV();
+let rw=innerWidth<760;addEventListener('resize',()=>{if(rw!=innerWidth<760){rw=!rw;if(got.jobs)jobsV()}});
 const demo=async()=>start(await(await fetch('data/demo.json')).json(),true);
 $('gdemo').onclick=()=>demo().catch(()=>$('gmsg').textContent='Örnek veri açılamadı.');
 (async()=>{const box=await Store.box();if(!box){$('gmsg').textContent='Henüz kendi verin toplanmamış. Örnek verilerle gezebilirsin.';return}

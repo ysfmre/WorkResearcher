@@ -53,6 +53,8 @@ LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
 
 `GEMINI_API_KEY` secret'ı eklenirse en iyi 120 yeni ilanı Gemini okuyup puanlar, 70 üstüne ön yazı ve mülakat notu hazırlar. Ücretsiz katmanda gönderilen metin Google tarafından kullanılabilir; ad, telefon ve e-posta gönderilmez. Anahtar yoksa sistem kurallarla çalışır.
 
+Yazı tipleri: Jersey 10 ve Rubik (SIL Open Font License, `site/font`).
+
 ## Sınırlar
 
 Kurallar metin eşleştirmesine dayanır, yanılabilir. Başvurmadan önce asıl ilanı oku.

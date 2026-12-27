@@ -2,15 +2,17 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>İş arama paneli</title><meta name="description" content="İlanları toplayan, eleyen, açıklanabilir puan veren ve başvuruları takip eden kişisel panel.">
 <meta name="robots" content="noindex"><link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"></head><body>
-<section id="gate"><h1>İş arama paneli</h1><p id="gmsg" class="m" role="status">Yükleniyor</p>
+<link rel="preload" href="font/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><script>try{const t=localStorage.getItem("panel:tema");if(t)document.documentElement.dataset.theme=t}catch{}</script></head><body>
+<section id="gate"><div class="door" aria-hidden="true"><div class="orb day" data-art="sun"></div><div class="orb night" data-art="moon"></div><div class="cl c1" data-art="cloud"></div><div id="gb"></div><div class="who" data-art="man"></div><div class="road"></div></div><h1>İş arama paneli</h1><p id="gmsg" class="m" role="status">Yükleniyor</p>
 <form id="gform" hidden><input type="text" autocomplete="username" value="panel" hidden><input id="pw" type="password" autocomplete="current-password" required placeholder="Panel parolası" aria-label="Panel parolası"><button class="pri">Paneli aç</button></form><button id="gdemo" type="button">Örnek verilerle gez</button></section>
 <div id="app" hidden><p id="demo" hidden>Örnek veri: şirketler ve ilanlar kurgudur.</p>
-<header class="w"><div class="t"><h1>İş arama paneli</h1><p class="m" id="last">Veriler yükleniyor</p></div>
+<header class="w"><div class="t"><h1>İş arama paneli</h1><div class="side"><p class="m" id="last">Veriler yükleniyor</p><button id="tema" type="button"></button></div></div>
 <nav aria-label="Bölümler"><a href="#ilanlar">İlanlar</a><a href="#basvurular">Başvurular</a><a href="#pazar">Pazar</a><a href="#kaynaklar">Kaynaklar</a></nav></header>
 <main>
 <section id="v-ilanlar" class="w">
-<div id="read" aria-live="polite"></div><div id="scale"></div>
+<div class="city" id="city"><div class="sky"><div class="orb day" data-art="sun"></div><div class="orb night" data-art="moon"></div><div class="cl c1" data-art="cloud"></div><div class="cl c2" data-art="cloud"></div></div><div id="bld"></div><div id="me"><div data-art="man"></div><div data-art="step"></div></div><div class="road"></div><div class="lbl" id="lbl"></div></div>
+<p class="m cap">Her bina bir puan aralığı, yanan pencereler bekleyen ilanlar. Bir binaya dokun.</p>
+<div id="read" aria-live="polite"></div>
 <div class="tools"><input id="q" type="search" placeholder="Pozisyon, şirket, şehir veya beceri ara" aria-label="İlan ara">
 <div class="row" id="chips"></div></div>
 <div class="list" id="jobs"></div>
@@ -25,4 +27,4 @@
 <section id="v-kaynaklar" class="w" hidden><div id="src" style="padding:26px 0 50px"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><span class="m">İlan detayı</span><button id="dx">Kapat</button></div><div class="db" id="dbody"></div></dialog>
-</div><script src="store.js"></script><script src="app.js"></script></body></html>
+</div><script src="pixel.js"></script><script src="store.js"></script><script src="app.js"></script></body></html>
