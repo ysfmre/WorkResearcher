@@ -18,7 +18,8 @@
    "language": "",
    "other": "Yazılı ve sözlü sınav yok, KPSS sırasıyla yerleştirme. Vardiyalı ve farklı yerleşkelerde çalışabilmek. Başvuru 11 Ocak saat 13.00'te bitiyor, yalnız bir pozisyona başvurulabiliyor.",
    "ratio": "",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": "evet"
   },
   {
    "title": "Devlet Arşivleri Başkanlığı, büro personeli",
@@ -37,7 +38,8 @@
    "language": "",
    "other": "Sözlü sınav var. Erkek adayda askerlik yapılmış, tecilli veya muaf olmalı.",
    "ratio": "3 kat",
-   "verified": "resmî metnin kopyası"
+   "verified": "resmî metnin kopyası",
+   "ybs": ""
   },
   {
    "title": "Gebze Teknik Üniversitesi, büro personeli",
@@ -56,7 +58,8 @@
    "language": "",
    "other": "Sözlü sınav var. Gece mesaisi ve vardiya olabilir.",
    "ratio": "3 kat",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   },
   {
    "title": "Ankara Hacı Bayram Veli Üniversitesi, büro personeli (BP02)",
@@ -75,7 +78,8 @@
    "language": "",
    "other": "",
    "ratio": "",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": "hayır"
   },
   {
    "title": "Ankara Kalkınma Ajansı, uzman personel",
@@ -94,7 +98,8 @@
    "language": "İngilizce YDS veya e-YDS en az 70",
    "other": "Aynı ilandaki büro görevlisi kadrosu iletişim ve tasarım bölümlerine açık.",
    "ratio": "",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": "hayır"
   },
   {
    "title": "Hazine ve Maliye Bakanlığı, stajyer muhasebat kontrolörü",
@@ -113,7 +118,8 @@
    "language": "",
    "other": "Yazılı sınav 11 Nisan 2027, Ankara.",
    "ratio": "20 kat",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   },
   {
    "title": "Vakıflar Genel Müdürlüğü, müfettiş yardımcısı",
@@ -132,7 +138,8 @@
    "language": "YDS veya e-YDS en az 50",
    "other": "",
    "ratio": "20 kat",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   },
   {
    "title": "Sağlık Bakanlığı, sözleşmeli bilişim personeli",
@@ -151,7 +158,8 @@
    "language": "",
    "other": "En az iki programlama dilini belgelemek.",
    "ratio": "",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   },
   {
    "title": "Adalet Bakanlığı, sözleşmeli bilişim personeli",
@@ -170,7 +178,8 @@
    "language": "",
    "other": "En az iki programlama dilini belgelemek.",
    "ratio": "10 kat",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   },
   {
    "title": "Hacettepe Üniversitesi, sözleşmeli bilişim personeli",
@@ -189,7 +198,8 @@
    "language": "",
    "other": "",
    "ratio": "10 kat",
-   "verified": "özet"
+   "verified": "özet",
+   "ybs": ""
   }
  ]
 }

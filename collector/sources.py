@@ -141,6 +141,8 @@ def misfit(x, profile):
     types = set(re.findall(r"P ?(\d+)", v("score")))
     if types and not types & {"1", "2", "3"}:
         return f"KPSS P{min(types, key=int)} puanı istiyor, P3 ile başvurulmaz."
+    if v("ybs"):  # görev bölüm listesini okuyup karar vermiş
+        return "" if v("ybs") != "hayır" else "Bölüm listesinde senin bölümün yok."
     if v("degrees") and not re.search(r"tüm|herhangi|bölüm şartı yok|ilgili", v("degrees"), re.I) and not any(rules.has(d, v("degrees")) for d in profile["degrees"]):
         return "Okunan bölüm listesinde senin bölümün yok."
     return ""

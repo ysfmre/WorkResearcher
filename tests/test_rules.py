@@ -316,3 +316,7 @@ def test_kamu_uymayan_sart():
 def test_kamu_akista_duran_eski_ilan_kalir():
     rss = "<rss><channel><item><title>Müfettiş Yardımcısı Alımı</title><link>https://k.test/1</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0300</pubDate></item></channel></rss>"
     assert len(extra.public_feed({"name": "K", "feed": "x", "exclude": []}, P, "2026-12-28", lambda u: rss)[0]) == 1
+
+
+def test_kamu_bolum_karari_gorevden():
+    assert "bölümün" in extra.misfit({"ybs": "hayır", "degrees": "ilgili bölümler"}, P) and not extra.misfit({"ybs": "evet", "degrees": "İktisat"}, P)
