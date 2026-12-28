@@ -183,6 +183,7 @@ def improve(jobs, profile, key, limit=120, floor=50, letters=15, ask=call, pause
         time.sleep(pause)
     want = sorted((j for j in jobs if j.get("ai") == VERSION and ready(j) and total(j) >= 70 and not j.get("letter")), key=lambda j: -total(j))[:letters]
     strong, wrote, refused = os.environ.get("GEMINI_LETTER_MODEL") or LETTER_MODEL, Counter(), Counter()
+    slow = 0
     for j in want if not stop else []:
         facts = about(j, profile)
         for m in dict.fromkeys(x for x in (strong, model) if x):
@@ -195,6 +196,9 @@ def improve(jobs, profile, key, limit=120, floor=50, letters=15, ask=call, pause
                     strong = ""
             except (ValueError, KeyError, IndexError, TypeError, OSError) as e:
                 refused[str(e)[:40] if type(e) is ValueError else type(e).__name__] += 1
+                slow += isinstance(e, OSError)
+                if m == strong and slow >= 2:  # model yanıt vermiyor, kalan yazıları hızlı modele bırak
+                    strong = ""
             time.sleep(pause)
         time.sleep(pause * 3 if strong else pause)
     show = lambda c: ", ".join(f"{k}: {v}" for k, v in c.items())
