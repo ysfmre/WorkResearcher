@@ -212,7 +212,7 @@ def main():
         ai.settle(j, profile)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and not weak:
-        line = ai.improve(jobs, profile, key, limit=round(100 * a.share), letters=round(15 * a.share))
+        line = ai.improve(jobs, profile, key, limit=round(160 * a.share), letters=round(15 * a.share))
         status.append(line)
         print(f"::notice title={line['name']}::{line['status']}. {line['note']}")
     before = {j["id"] for j in old["jobs"]}

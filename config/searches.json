@@ -25,6 +25,35 @@
   ]
  },
  {
+  "region": "tr",
+  "pages": 4,
+  "params": {
+   "countries": "tr",
+   "posted_within_days": 14
+  },
+  "queries": [
+   "\"veri analisti\"",
+   "\"iş analisti\"",
+   "\"iş zekası\"",
+   "\"raporlama uzman\"",
+   "\"planlama uzmanı\"",
+   "\"planlama sorumlusu\"",
+   "\"yapay zeka\"",
+   "\"veri tabanı\"",
+   "\"süreç geliştirme\"",
+   "ERP",
+   "CRM",
+   "\"ürün yönetimi\"",
+   "\"uzman yardımcısı\"",
+   "\"yeni mezun\"",
+   "\"new graduate\"",
+   "\"management trainee\"",
+   "\"business analyst\"",
+   "\"data analyst\"",
+   "\"power bi\""
+  ]
+ },
+ {
   "region": "uzak",
   "pages": 3,
   "params": {

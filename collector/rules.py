@@ -76,6 +76,9 @@ def asked(words, sentences):
     return 0 if not hit else 0.5 if all(PREFERRED.search(s) for s in hit) else 1
 
 
+NEW_GRAD = re.compile(r"yeni mezun|deneyimsiz|yetiştirilmek üzere|deneyim (şartı )?(aranma|gerekme|şart değil)|new grad|recent graduate|no (prior )?experience (is )?(required|needed)", re.I)
+
+
 def experience(job, text):
     years = (job.get("enrichment") or {}).get("experience_years_min")
     if isinstance(years, (int, float)):
@@ -83,7 +86,7 @@ def experience(job, text):
     m = re.search(r"(\d{1,2})\s*(?:-|–|ila|to)\s*\d{1,2}\s*\+?\s*(?:yıl|years?)", text, re.I) or \
         re.search(r"(?:en az|minimum|min\.?|at least)\s*(\d{1,2})\s*(?:\+)?\s*(?:yıl|years?)", text, re.I) or \
         re.search(r"(\d{1,2})\s*\+\s*(?:yıl|years?)", text, re.I)
-    return int(m.group(1)) if m else None
+    return int(m.group(1)) if m else 0 if NEW_GRAD.search(f"{job.get('title', '')} {text}") else None
 
 
 def reject(job, text, region, profile):

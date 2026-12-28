@@ -160,14 +160,14 @@ def letter(text):
 
 def test_yapay_zeka_katmani():
     mk = lambda i, d="YBS, SQL, Python. Yeni mezun", **k: {**conv(description=d, enrichment={"experience_years_min": 0})[0], "id": i, **k}
-    jobs = [mk("a"), mk("b"), mk("c"), mk("kamu", noscore=True), mk("d", ai=True, letter="As a senior student")]
+    jobs = [mk("a"), mk("b"), mk("c", "YBS, SQL, Python. Yeni mezun. Geçerli YDS belgesi sunmak zorunludur"), mk("kamu", noscore=True), mk("d", ai=True, letter="As a senior student")]
     prompts = []
     def ask(p, key, model):
         prompts.append(p)
         if p.startswith("Aday için"):
             return letter("Haziran 2026 mezunuyum." if len([x for x in prompts if x.startswith("Aday için")]) != 2 else "As a senior student who graduated,")
         n = len([x for x in prompts if x.startswith("Sen seçici")])
-        return ["", answer(), "bozuk", "bozuk", answer(block="Mühendislik şart"), answer()][n]
+        return ["", answer(), "bozuk", "bozuk", answer(block="YDS şart", block_kind="belge", block_quote="Geçerli YDS belgesi sunmak zorunludur"), answer()][n]
     for j in jobs:
         ai.settle(j, P)
     assert "letter" not in jobs[4]
@@ -276,3 +276,31 @@ def test_mezuniyete_kadar_staj_ve_yari_zamanli():
 def test_eczacilik_isteyen_ilan_isaretlenir():
     assert "Eczacılık" in lab("Kalite Stajyeri", "İlaç. Eczacılık Fakültelerinde okuyan")[0]["block"]
     assert not lab("Kalite Stajyeri", "İlaç. Eczacılık Fakültesi veya Biyoloji okuyan")[0]["block"]
+
+
+def test_yeni_mezun_ifadesi_deneyim_sayilir():
+    exp = rules.experience
+    assert exp({"title": "Yeni Mezun (İşletme)"}, "tercihen en fazla 1 yıl") == 0 and exp({}, "Deneyimli veya deneyimsiz adaylara açık") == 0
+    assert exp({}, "En az 3 yıl deneyim. Yeni mezun değil") == 3 and exp({}, "Raporlama yapacak") is None
+    j = {**conv(description="Yeni mezun adaylar başvurabilir, SQL")[0], "ai": ai.VERSION}
+    j["parts"] = {**j["parts"], "deneyim": 17}
+    ai.settle(j, P)
+    assert j["parts"]["deneyim"] == 25
+
+
+def test_engel_ilandaki_cumleyle_kanitlanir():
+    ok = lambda text, prof=P, **k: bool(ai.clean(answer(block="x", **k), text, prof)["block"])
+    toyota = "Bachelor's degree in Engineering or Social Sciences. Location is Sakarya"
+    assert not ok(toyota, block_kind="diploma", block_quote="Bachelor's degree in Engineering or Social Sciences")
+    assert not ok(toyota, block_kind="şehir", block_quote="Location is Sakarya") and not ok(toyota)
+    assert not ok("SQL bilen", block_kind="belge", block_quote="Geçerli YDS belgesi zorunlu")
+    assert not ok("Tercihen Almanca bilen", block_kind="dil", block_quote="Tercihen Almanca bilen")
+    assert ok("Fluent Japanese is required.", block_kind="dil", block_quote="Fluent Japanese is required")
+    assert ok("Endüstri Mühendisliği mezunu olmak", block_kind="diploma", block_quote="Endüstri Mühendisliği mezunu olmak")
+    assert ok("Biyoloji mezunu olmak", LAB, block_kind="diploma", block_quote="Biyoloji mezunu olmak")
+
+
+def test_eski_surum_puani_silinir():
+    j = {**conv(description="YBS, SQL, Python. Yeni mezun")[0], "ai": ai.VERSION - 1, "block": "Şehir uymuyor", "letter": "x"}
+    ai.settle(j, P)
+    assert not j["block"] and "ai" not in j and "letter" not in j and sum(j["parts"].values()) > 60

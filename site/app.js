@@ -13,7 +13,8 @@ const score=j=>{let s=0;for(const k in PM)s+=Math.max(0,Math.min(PM[k][1],+j.par
 const S=j=>st[j.id]?.status||'yeni',url=u=>/^https:\/\//.test(u||'')?u:'';
 const live=()=>jobs.filter(j=>S(j)=='yeni'&&!j.gone&&!(j.deadline&&gap(today(),j.deadline)<0));
 const pick=()=>live().filter(j=>!j.noscore);
-const vis=()=>{const q=$('q').value.trim().toLocaleLowerCase('tr');return live().filter(j=>(f=='hepsi'?!j.noscore||q:(j.region||'tr')==f)&&(low||q||j.noscore||score(j)>=70)&&(!q||[j.title,j.company,j.city,...(j.asks||[])].join(' ').toLocaleLowerCase('tr').includes(q))).sort((a,b)=>(b.rank||0)-(a.rank||0)||score(b)-score(a)||String(b.posted).localeCompare(String(a.posted)))};
+const CUT=60; // yıl ve beceri yazmayan ilan en çok 66 alabilir, 70 sınırı onları gizliyordu
+const vis=()=>{const q=$('q').value.trim().toLocaleLowerCase('tr');return live().filter(j=>(f=='hepsi'?!j.noscore||q:(j.region||'tr')==f)&&(low||q||j.noscore||score(j)>=CUT)&&(!q||[j.title,j.company,j.city,...(j.asks||[])].join(' ').toLocaleLowerCase('tr').includes(q))).sort((a,b)=>(b.rank||0)-(a.rank||0)||score(b)-score(a)||String(b.posted).localeCompare(String(a.posted)))};
 const item=(j,x='')=>`<button class="li" data-o="${E(j.id)}"><b>${j.region=='kamu'?Pixel.svg(Pixel.gov,2.5):j.manual||j.noscore?'':score(j)}</b><span><strong>${E(j.title)}</strong><span class="m">${E([j.company,j.city,j.mode].filter(Boolean).join(', '))}</span>${j.block?`<span class="tag w1">${Pixel.svg(Pixel.stop,1.5)}Engel var</span>`:''}${j.region=='vize'?'<span class="tag w1">Taşınma gerekir</span>':''}${j.letter?`<span class="tag ok">${Pixel.svg(Pixel.mail,1.5)}Paket hazır</span>`:''}${j.kind?`<span class="tag${j.rank%3==0?' ok':''}">${E(j.kind)}</span>`:''}${j.terms?.length?'<span class="tag">Şartları okundu</span>':''}${j.starts&&j.starts>today()?`<span class="tag">Başvuru başlangıcı ${E(dt(j.starts))}</span>`:''}${j.risky?'<span class="tag w1">Riskli işaret</span>':''}${j.firstSeen==today()?'<span class="tag">Bugün geldi</span>':''}${j.deadline?`<span class="tag${gap(today(),j.deadline)<8?' w1':''}">Son gün ${E(dt(j.deadline))}</span>`:''}${x}</span></button>`;
 /* Şehir: 40 altı ve 5'er puanlık 12 aralık. */
 const slot=n=>n<40?0:Math.min(12,Math.floor((n-40)/5)+1),name=i=>i?`${35+i*5} ile ${i==12?100:39+i*5} arası`:'40 altı';
@@ -27,12 +28,12 @@ function cityV(all,c){
  if(at>=0&&at!=cur){me.classList.toggle('back',cur<at);me.classList.add('go');clearTimeout(wt);wt=setTimeout(()=>me.classList.remove('go'),650)}at=cur;
 }
 function jobsV(){
- const all=pick().sort((a,b)=>score(b)-score(a)),v=vis(),lowN=pick().filter(j=>score(j)<70).length;
+ const all=pick().sort((a,b)=>score(b)-score(a)),v=vis(),lowN=pick().filter(j=>score(j)<CUT).length;
  let c=v.filter(j=>!j.noscore).find(j=>j.id==sel)||all.find(j=>j.id==sel)||all[0];
  $('read').innerHTML=c?`<div class="n">${score(c)}</div><div><h2>${E(c.title)}</h2><p>${E([c.company,c.city].filter(Boolean).join(', '))}</p><p class="m">${E(c.block||c.why||'')}</p></div><div class="row a"><button class="pri" data-o="${E(c.id)}">${'Detayı aç'}</button>${all.length>1?'<button data-s="-1">Önceki</button><button data-s="1">Sonraki</button>':''}</div>`
  :`<div class="n">0</div><div><h2>${got.jobs?'Bekleyen ilan yok':err?'Verilere ulaşılamadı':'İlanlar yükleniyor'}</h2><p class="m">${E(err||(got.jobs?'Yeni tarama gelince ilanlar burada sıralanır.':''))}</p></div>`;
  cityV(all,c);
- $('chips').innerHTML=Object.entries(F).map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==f}">${n}</button>`).join('')+`<button class="chip" data-low aria-pressed="${low}">70 altını göster (${lowN})</button>`;
+ $('chips').innerHTML=Object.entries(F).map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==f}">${n}</button>`).join('')+`<button class="chip" data-low aria-pressed="${low}">${CUT} altını göster (${lowN})</button>`;
  $('jobs').innerHTML=v.map(j=>item(j)).join('')||`<p class="empty">${got.jobs?'Bu filtrede bekleyen ilan yok.':'Yükleniyor'}</p>`;
  const g=live().filter(j=>j.region=='kamu').sort((a,b)=>(b.rank||0)-(a.rank||0)||String(b.posted).localeCompare(String(a.posted)));
  $('kamu').innerHTML=f=='hepsi'&&!$('q').value.trim()&&g.length?`<h2 class="sec">Kamu ilanları</h2><p class="m" style="margin-bottom:12px">Puan verilmez, şartları ilandan kontrol et. Önce şartları okunanlar, sonra ${E(prof.kamu||'bilişim alımları')}.</p><div class="list">${g.slice(0,6).map(j=>item(j)).join('')}</div>${g.length>6?`<button data-f="kamu" data-up>Kamu ilanlarının hepsi (${g.length})</button>`:''}`:'';
