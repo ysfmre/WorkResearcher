@@ -304,3 +304,15 @@ def test_eski_surum_puani_silinir():
     j = {**conv(description="YBS, SQL, Python. Yeni mezun")[0], "ai": ai.VERSION - 1, "block": "Şehir uymuyor", "letter": "x"}
     ai.settle(j, P)
     assert not j["block"] and "ai" not in j and "letter" not in j and sum(j["parts"].values()) > 60
+
+
+def test_kamu_uymayan_sart():
+    m = lambda **k: extra.misfit(k, P)
+    assert "5 yıl" in m(experience="En az 5 yıl") and "P48" in m(score="P48, en az 80", degrees="İktisat")
+    assert not m(degrees="Tüm lisans bölümleri", score="P3, en az 70") and "bölümün" in m(degrees="İktisat, Maliye", score="P3")
+    assert not m(degrees="Yönetim Bilişim Sistemleri, İşletme", score="P3") and not m(degrees="İİBF ilgili bölümleri") and not m()
+
+
+def test_kamu_akista_duran_eski_ilan_kalir():
+    rss = "<rss><channel><item><title>Müfettiş Yardımcısı Alımı</title><link>https://k.test/1</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0300</pubDate></item></channel></rss>"
+    assert len(extra.public_feed({"name": "K", "feed": "x", "exclude": []}, P, "2026-12-28", lambda u: rss)[0]) == 1

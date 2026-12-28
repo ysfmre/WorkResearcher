@@ -132,7 +132,21 @@ def kind(title, own=None):
 TERMS = [("degrees", "Bölüm"), ("score", "KPSS puan türü ve taban"), ("year", "KPSS yılı"), ("seats", "Kadro"), ("age", "Yaş"), ("experience", "Deneyim"), ("language", "Dil belgesi"), ("other", "Diğer şartlar"), ("ratio", "Kaç kat aday çağrılıyor")]
 
 
-def public_details(data, feed, today):
+def misfit(x, profile):
+    """Şartları okunmuş kamu ilanında kesin uymayan ilk şartı söyler, yoksa boş döner."""
+    v = lambda k: str(x.get(k) or "")
+    years = rules.experience({}, v("experience"))
+    if years and years >= 3:
+        return f"En az {years:g} yıl mesleki deneyim istiyor."
+    types = set(re.findall(r"P ?(\d+)", v("score")))
+    if types and not types & {"1", "2", "3"}:
+        return f"KPSS P{min(types, key=int)} puanı istiyor, P3 ile başvurulmaz."
+    if v("degrees") and not re.search(r"tüm|herhangi|bölüm şartı yok|ilgili", v("degrees"), re.I) and not any(rules.has(d, v("degrees")) for d in profile["degrees"]):
+        return "Okunan bölüm listesinde senin bölümün yok."
+    return ""
+
+
+def public_details(data, feed, today, profile=None):
     """Claude görevinin şartlarını okuduğu kamu ilanlarını akıştakilerle birleştirir. Bozuk kaydı atlar."""
     number = lambda u: (re.search(r"[?&]i=([\w-]+)", u) or [None, None])[1]
     known = {number(j["url"]): j for j in feed if number(j["url"])}
@@ -147,7 +161,7 @@ def public_details(data, feed, today):
                                           "region": "kamu", "trust": "", "risky": False, "text": "", "posted": "", "firstSeen": today, "lastSeen": today}
         name, rank = kind(v("title"))
         base.update(title=v("title", 160), company=v("company", 120) or "Kamu", city=v("city", 80), url=url, deadline=end, source=v("source", 60) or base.get("source", ""), kind=name, rank=rank + 3,
-                    posted=base["posted"] or v("posted", 10), why="", terms=[[label, v(k)] for k, label in TERMS if v(k)], check="Şartların kaynağı: " + (v("verified", 60) or "belirtilmemiş") + ". Başvurmadan önce resmî ilanı oku.")
+                    posted=base["posted"] or v("posted", 10), why="", block=misfit(x, profile) if profile else "", terms=[[label, v(k)] for k, label in TERMS if v(k)], check="Şartların kaynağı: " + (v("verified", 60) or "belirtilmemiş") + ". Başvurmadan önce resmî ilanı oku.")
         if base["id"] not in {j["id"] for j in out}:
             out.append(base)
     return [j for j in feed if j["id"] not in {x["id"] for x in out}] + out
@@ -156,7 +170,6 @@ def public_details(data, feed, today):
 def public_feed(src, profile, today, get=get_text):
     """Kariyer Kapısı RSS akışı. Şartlar akışta olmadığı için puan verilmez."""
     out, seen = [], 0
-    limit = (dt.date.fromisoformat(today) - dt.timedelta(days=14)).isoformat()
     for it in ET.fromstring(get(src["feed"]).lstrip("\ufeff \r\n").encode()).iter("item"):
         seen += 1
         t = lambda k: (it.findtext(k) or "").strip()
@@ -164,7 +177,7 @@ def public_feed(src, profile, today, get=get_text):
         date = dt.date(*when[:3]).isoformat() if when else today
         title, link = html.unescape(t("title")), t("link")
         blob = title + " " + rules.plain(t("description"))
-        if date < limit or not link.startswith("https://") or any(rules.has(w, title) for w in profile.get("public_exclude", src["exclude"])):
+        if not link.startswith("https://") or any(rules.has(w, title) for w in profile.get("public_exclude", src["exclude"])):
             continue
         name, rank = kind(title, profile.get("public_kind"))
         out.append({"kind": name, "rank": rank, "starts": date if date > today else "", "id": "kamu-" + re.sub(r"\W+", "-", link.split("//")[1])[-60:], "title": title, "company": "Kamu", "city": "", "mode": "", "exp": "", "parts": {}, "noscore": True,

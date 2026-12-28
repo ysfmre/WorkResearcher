@@ -184,7 +184,7 @@ def main():
         if a.no_details:
             raise LookupError
         details = json.loads((ROOT / "config" / "kamu.json").read_text("utf-8"))
-        public = extra.public_details(details, public, today)
+        public = extra.public_details(details, public, today, profile)
         status.append({"name": "Kamu görevi", "status": "Okundu", "fit": sum(bool(j.get("terms")) for j in public), "note": f"{sum(bool(j.get('terms')) for j in public)} ilanın şartları eklendi, son kayıt {str(details.get('at', ''))[:16]}"})
     except LookupError:
         pass
