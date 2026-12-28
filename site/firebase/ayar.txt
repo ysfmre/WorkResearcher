@@ -1,0 +1,8 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyA46BvK8jhakQRyiL5JRo2ZpfhByORgyTM",
+  authDomain: "workresarcher.firebaseapp.com",
+  projectId: "workresarcher",
+  storageBucket: "workresarcher.firebasestorage.app",
+  messagingSenderId: "529549183319",
+  appId: "1:529549183319:web:c4ee293f79d942bb33d612"
+};
