@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["site/data/**"]
+    paths-ignore: ["site/**", "*.md", "firestore.rules", ".github/workflows/site.yml"]
 permissions:
   contents: write
   pages: write
@@ -73,7 +73,7 @@ jobs:
           git config user.name "panel-bot"
           git config user.email "panel-bot@users.noreply.github.com"
           D=site/data
-          [ -n "$(git status --porcelain "$D")" ] || exit 0
+          [ -n "$(git status --porcelain "$D")" ] || { git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD; exit 0; }
           mkdir -p "$RUNNER_TEMP/veri" && cp "$D"/*.enc.json "$RUNNER_TEMP/veri/"
           # Şifreli dosya birleştirilemez: en güncel dala geçip dosyayı üstüne koy
           for n in 1 2 3; do
