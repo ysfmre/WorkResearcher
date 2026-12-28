@@ -95,16 +95,24 @@ $('dlg').addEventListener('input',e=>{if(e.target.id=='dnote'||e.target.id=='dl'
 $('addf').onsubmit=e=>{e.preventDefault();const id='el-'+Date.now().toString(36),j={id,title:$('at').value.trim(),company:$('ac').value.trim(),url:$('au').value.trim(),source:'Kendin ekledin',region:'tr',manual:true,parts:{},firstSeen:today(),lastSeen:today()};own.push(j);jobs.push(j);Store.saveOwn(own);save(id,{status:'basvurdum',appliedAt:today()});e.target.reset();all()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,state:st,own})],{type:'application/json'}));a.download='is-arama-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||typeof d.state!='object'||!Array.isArray(d.own))throw 0;st={...st,...d.state};const ids=new Set(own.map(j=>j.id));d.own.filter(j=>j&&j.id&&!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)});Store.saveState(st);Store.saveOwn(own);all();$('bmsg').textContent='Yedek yüklendi'}catch{$('bmsg').textContent='Bu dosya bir panel yedeği değil.'}e.target.value=''};
-let lt=0,busy=false;const later=()=>{if(Sync.token){clearTimeout(lt);lt=setTimeout(syncNow,2500)}};
+/* Bulut: Google hesabı açıksa durumlar Firestore'da, kullanıcının kendi kaydında birleşir. */
+let C=null,user=null,pass='',lt=0,busy=false,again=false;const later=()=>{if(user){clearTimeout(lt);lt=setTimeout(syncNow,1500)}};
 const smsg=t=>$('smsg').textContent=t;
-async function syncNow(){if(!Sync.token||busy)return;busy=true;clearTimeout(lt);smsg('Eşitleniyor');try{for(let i=0;;i++){const r=await Sync.pull();if(r){st=Sync.merge(st,r.state||{});const ids=new Set(own.map(j=>j.id));(r.own||[]).filter(j=>!ids.has(j.id)).forEach(j=>{own.push(j);jobs.push(j)})}
- const now=JSON.stringify([st,own]);if(r&&now==JSON.stringify([r.state,r.own]))break;try{await Sync.push({state:st,own});break}catch(e){if(e.status!=409||i>2)throw e}}Store.saveState(st);Store.saveOwn(own);if(!open)all();smsg('Eşitlendi '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}catch(e){smsg(e.status==401||e.status==403?'GitHub anahtarı geçersiz veya yetkisi yok.':'Eşitlenemedi, notların bu cihazda duruyor.')}busy=false;syncUI()}
-const syncUI=()=>{$('sform').hidden=!!Sync.token;$('sbtn').hidden=!Sync.token};
-$('sform').onsubmit=async e=>{e.preventDefault();smsg('Bağlanıyor');try{await Sync.connect($('stok').value.trim());$('stok').value='';await syncNow()}catch{Sync.forget();smsg('Bağlanamadı. Anahtarı ve depo iznini kontrol et.')}syncUI()};
-$('snow').onclick=syncNow;$('soff').onclick=()=>{Sync.forget();smsg('Bu cihazda eşitleme kapatıldı.');syncUI()};
+async function syncNow(){if(!user||!got.jobs)return;if(busy){again=true;return}busy=true;clearTimeout(lt);smsg('Eşitleniyor');const pr=Store.p;
+ try{const r=await C.sync(pr,o=>{const ids=new Set(o.own.map(j=>j.id));return{state:mergeState(o.state,st),own:[...o.own,...own.filter(j=>!ids.has(j.id))],name:myName(pr)||o.name}});
+  st=mergeState(st,r.state);const ids=new Set(own.map(j=>j.id)),add=r.own.filter(j=>!ids.has(j.id));own.push(...add);jobs.push(...add);if(r.name&&!myName(pr))setName(pr,r.name);
+  Store.saveState(st);Store.saveOwn(own);if(!open)all();smsg(`Eşitlendi ${new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}. Hesap: ${user.mail}`)}
+ catch(e){smsg(e?.code=='permission-denied'?'Eşitlenemedi: Firestore kuralları eksik.':'Eşitlenemedi, değişikliklerin bu cihazda duruyor.')}
+ busy=false;syncUI();if(again){again=false;later()}}
+const syncUI=()=>{$('sin').hidden=!C||!!user;$('snow').hidden=$('soff').hidden=!user;if(!C)smsg('Google girişi henüz kurulmadı.');else if(!user)smsg('Kapalı')};
+$('snow').onclick=syncNow;$('soff').onclick=async()=>{flush();await C.logout();location.reload()};
+const AE={'auth/popup-closed-by-user':'Giriş penceresi kapandı.','auth/cancelled-popup-request':'Giriş penceresi kapandı.','auth/popup-blocked':'Tarayıcı giriş penceresini engelledi. Açılır pencereye izin ver.','auth/unauthorized-domain':'Bu site Firebase’de izinli alan adlarına eklenmemiş.','auth/operation-not-allowed':'Firebase’de Google girişi açılmamış.','auth/configuration-not-found':'Firebase’de Google girişi açılmamış.','auth/network-request-failed':'İnternet bağlantısı yok.'};
+const enter=async say=>{say('Google penceresi açılıyor');try{await C.login()}catch(e){say(AE[e?.code]||'Google ile girilemedi. Siteyi Chrome veya Safari’de açıp yeniden dene.')}};
+$('goog').onclick=()=>enter(t=>$('gmsg').textContent=t);$('sin').onclick=()=>enter(smsg);
+setInterval(()=>{if(document.visibilityState=='visible')syncNow()},6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){fresh();syncNow()}});
 /* Açık sayfa yeni taramayı kendisi alır: sekmeye dönünce ve 10 dakikada bir bakar. */
-let iv=null,seen=0;async function fresh(){if(!iv||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,Sync.password);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
+let iv=null,seen=0;async function fresh(){if(!iv||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,pass);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
 setInterval(fresh,6e5);
 function start(d){own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;route();all();syncUI()}
 document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=Pixel.svg(Pixel[e.dataset.art],e.closest('#who')?5:/man|step/.test(e.dataset.art)?3:e.tagName=='I'?2:4));
@@ -113,15 +121,25 @@ const root=document.documentElement,dark=()=>root.dataset.theme?root.dataset.the
 $('tema').onclick=()=>{root.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('panel:tema',root.dataset.theme)}catch{}temaV()};temaV();
 let rw=innerWidth<760;addEventListener('resize',()=>{if(rw!=innerWidth<760){rw=!rw;if(got.jobs)jobsV()}});
 const PN={1:'Veri ve analiz',2:'Laboratuvar'},pname=p=>{try{return localStorage.getItem('panel:ad:'+p)||PN[p]}catch{return PN[p]}},setName=(p,v)=>{try{localStorage.setItem('panel:ad:'+p,v);return true}catch{return false}};
+const myName=p=>pname(p)==PN[p]?'':pname(p);
 const tiles=()=>document.querySelectorAll('[data-prof]').forEach(b=>b.querySelector('b').textContent=pname(+b.dataset.prof));tiles();
-const choose=()=>{$('gh').textContent='Kim giriyor?';$('who').hidden=false;$('gform').hidden=true;$('gmsg').textContent='';$('pw').value=''};
+const choose=()=>{$('gh').textContent='Kim giriyor?';$('who').hidden=false;$('gform').hidden=true;$('gmsg').textContent=user?user.mail:'';$('goog').hidden=!C||!!user;$('pw').value=''};
 let tok=0;async function pickP(p){const me=++tok;Store.p=p;$('gmsg').textContent='Yükleniyor';const box=await Store.box();if(me!=tok)return;
  if(!box){$('gmsg').textContent='Bu profilin verisi henüz yok. İlk tarama bitince açılır.';return}
- $('gh').textContent=pname(p);$('who').hidden=true;$('gu').value=p==1?'panel':'panel-'+p;$('gmsg').textContent='Veriler şifreli. Açmak için bu profilin parolasını gir.';$('gform').hidden=false;$('pw').focus()}
-document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>pickP(+b.dataset.prof));$('gback').onclick=()=>{tok++;choose()};$('cik').onclick=()=>{flush();location.reload()};
-$('adf').onsubmit=e=>{e.preventDefault();const v=$('ad').value.trim();$('admsg').textContent=v&&setName(Store.p,v)?'Kaydedildi':'Kaydedilemedi'};
-$('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';const me=++tok;try{const now=await Store.box(),p=$('pw').value,d=await Store.open(now,p);if(me!=tok)return;$('pw').value='';iv=now.iv;seen=Date.now();
- const pr=Store.p;if(d.profile.name&&pname(pr)==PN[pr])setName(pr,d.profile.name);$('ad').value=pname(pr)==PN[pr]?'':pname(pr);
+ if(user){try{const d=await C.load(p);if(me!=tok)return;if(d?.name){setName(p,d.name);tiles()}if(d?.key&&await unlock(box,d.key,me))return}catch{/* bulut kapalıysa parola sorulur */}if(me!=tok)return}
+ $('gh').textContent=pname(p);$('who').hidden=true;$('gu').value=p==1?'panel':'panel-'+p;$('goog').hidden=true;$('gmsg').textContent=user?'Bu profilin parolasını bir kez gir. Sonra bu Google hesabıyla her cihazda parolasız açılır.':'Veriler şifreli. Açmak için bu profilin parolasını gir.';$('gform').hidden=false;$('pw').focus()}
+document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>pickP(+b.dataset.prof));$('gback').onclick=()=>{tok++;choose()};$('cik').onclick=()=>{flush();try{sessionStorage.setItem('panel:sec','1')}catch{}location.reload()};
+$('adf').onsubmit=e=>{e.preventDefault();const v=$('ad').value.trim();$('admsg').textContent=v&&setName(Store.p,v)?'Kaydedildi':'Kaydedilemedi';later()};
+async function unlock(box,p,me){let d;try{d=await Store.open(box,p)}catch{return false}if(me!=tok)return true;
+ $('pw').value='';pass=p;iv=box.iv;seen=Date.now();const pr=Store.p;if(d.profile.name&&!myName(pr))setName(pr,d.profile.name);$('ad').value=myName(pr);
  $('m1').innerHTML=Pixel.svg(pr==2?Pixel.lab:Pixel.man,3);$('m2').innerHTML=Pixel.svg(pr==2?Pixel.labstep:Pixel.step,3);
- start(d);if(await Sync.start(p))syncNow();else smsg('Kapalı');syncUI()}catch{if(me==tok)$('gmsg').textContent='Parola yanlış. Yeniden dene.'}};
+ start(d);syncUI();syncNow();return true}
+$('gform').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Açılıyor';const me=++tok,p=$('pw').value,box=await Store.box();if(me!=tok)return;
+ if(!box)$('gmsg').textContent='Veri okunamadı. İnternetini kontrol et.';else if(!await unlock(box,p,me))$('gmsg').textContent='Parola yanlış. Yeniden dene.';else if(user)try{await C.setKey(Store.p,p)}catch{smsg('Parola hesabına kaydedilemedi, bir dahaki girişte yine sorulur.')}};
+/* Hesap açıksa ve tek profil bağlıysa doğrudan o profil açılır. "Profiller" düğmesinden gelince seçim gösterilir. */
+(async()=>{let m;try{m=await import('./cloud.js')}catch{return}if(!m.ready)return;C=m;if($('gform').hidden)$('goog').hidden=false;syncUI();
+ m.watch(async u=>{const was=user;user=u;syncUI();if(!u||was)return;$('goog').hidden=true;if(got.jobs){try{await C.setKey(Store.p,pass)}catch{/* sonra denenir */}return syncNow()}
+  if(!$('gform').hidden)return;let ask=0;try{ask=sessionStorage.getItem('panel:sec');sessionStorage.removeItem('panel:sec')}catch{/* yok */}
+  const me=tok;$('gmsg').textContent=u.mail;const l=await Promise.all([1,2].map(p=>C.load(p).catch(()=>null)));l.forEach((d,i)=>d?.name&&setName(i+1,d.name));tiles();
+  const k=l.map((d,i)=>d?.key?i+1:0).filter(Boolean);if(me==tok&&!got.jobs&&!ask&&k.length==1)pickP(k[0])})})();
 }

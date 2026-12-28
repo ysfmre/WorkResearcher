@@ -15,7 +15,7 @@ GitHub Actions (08.10 ve 16.10)
 - **Puan (100):** bölüm 25, beceri 30, deneyim 25, şehir 10, dil 10. Her puanın gerekçesi ilan detayında yazar.
 - **Eleme:** 4 yıl ve üstü deneyim, alan dışı unvanlar, Türkiye'den çalışılamayan uzaktan işler, vize desteği metinde yazmayan yurt dışı ilanları.
 - **Risk işaretleri:** para isteme, yalnız Telegram üzerinden görüşme, kişisel e-posta, eski ilanı yeni gösterme. İşaret çıkmaması ilanın gerçek olduğunu kanıtlamaz.
-- **Gizlilik:** Kod herkese açık olabilir. İlan verisi AES-256-GCM ile şifrelidir, profil GitHub secret olarak durur, durum ve notlar yalnız kendi tarayıcındadır.
+- **Gizlilik:** Kod herkese açık olabilir. İlan verisi AES-256-GCM ile şifrelidir, profil GitHub secret olarak durur, durum ve notlar kendi tarayıcında, Google ile girersen kendi Firestore kaydındadır.
 
 ## Kurulum
 
@@ -49,7 +49,11 @@ LinkedIn ve Kariyer.net sayfaları kazınmaz, robot doğrulaması aşılmaz.
 ## Bildirim ve eşitleme
 
 - 70 puan üstü yeni ilan çıkınca depodaki "Yeni ilan bildirimleri" kaydına yorum düşer, GitHub sana mail atar. Yorumda yalnız sayı ve en yüksek puan yazar.
-- Cihazlar arası eşitleme isteğe bağlıdır. Yalnız bu depoya **Contents: Read and write** izni olan bir fine-grained token ister. Durum ve notlar panel parolasıyla şifrelenip `durum` dalına yazılır.
+- Cihazlar arası eşitleme Google girişiyle çalışır (Firebase Authentication ve Firestore). Kurulum:
+  1. Firebase'de proje aç, Authentication bölümünde Google girişini etkinleştir, izinli alan adlarına `ysfmre.github.io` ekle.
+  2. Firestore veritabanı oluştur, Rules sekmesine `firestore.rules` dosyasının içeriğini yapıştırıp yayınla.
+  3. Proje ayarlarından web uygulaması ekle, verilen `firebaseConfig` parçasını `site/firebase/ayar.txt` dosyasına yapıştır.
+- Durumlar, notlar ve panel parolası her kullanıcının kendi Firestore kaydında durur. Kaydı kurallar gereği yalnız o Google hesabı okuyabilir. İlan verisi şifreli dosyada kalır.
 
 ## Yapay zekâ (isteğe bağlı)
 
