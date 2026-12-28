@@ -1,0 +1,26 @@
+name: Şifreleme anahtarını hazırla
+# Claude görevinin siteye şifreli ilan gönderebilmesi için anahtar çifti üretir. Panel parolası değişirse yeniden çalıştır.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["collector/seal.py", ".github/workflows/anahtar.yml"]
+permissions:
+  contents: write
+jobs:
+  anahtar:
+    runs-on: ubuntu-latest
+    env:
+      PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m collector.seal --anahtar
+      - run: |
+          [ -n "$(git status --porcelain site/data/kutu.enc.json)" ] || exit 0
+          git config user.name "panel-bot"
+          git config user.email "panel-bot@users.noreply.github.com"
+          git add site/data/kutu.enc.json && git commit -qm "Şifreleme anahtarı" && git pull -q --rebase && git push -q origin "HEAD:$GITHUB_REF_NAME"

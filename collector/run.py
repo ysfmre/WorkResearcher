@@ -15,13 +15,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import ai, crypto, rules, sources as extra
+from . import ai, crypto, rules, seal, sources as extra
 
 API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "site" / "data"
 KEEP_DAYS = 45
-AI_KEYS = ("ai", "letterBy", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
+AI_KEYS = ("ai", "by", "asks", "check", "letterBy", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
 
 
 def fetch(params, tries=4):
@@ -210,6 +210,16 @@ def main():
         if feed_ok and j["region"] == "kamu":  # akıştan düşen ilanın başvurusu bitmiştir
             j["gone"] = j["lastSeen"] != today
         ai.settle(j, profile)
+    if not a.suffix and not weak:  # Claude görevinin seçtikleri birinci profile aittir
+        try:
+            chosen, bad = seal.arrivals(password, today)
+            if chosen or bad:
+                fresh += seal.blend(jobs, chosen, ai.VERSION)
+                status.append({"name": "Claude görevi", "status": "Kısmen okundu" if bad else "Okundu", "fit": len(chosen), "note": f"{len(chosen)} ilan Claude'un puanı ve notlarıyla eklendi" + (f", {bad} dosya açılamadı" if bad else "")})
+        except Exception as e:
+            status.append({"name": "Claude görevi", "status": "Açılmadı", "note": type(e).__name__})
+        if status[-1]["name"] == "Claude görevi":
+            print(f"::notice title=Claude görevi::{status[-1]['status']}. {status[-1]['note']}")
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and not weak:
         line = ai.improve(jobs, profile, key, limit=round(160 * a.share), letters=round(15 * a.share))

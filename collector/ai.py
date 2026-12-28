@@ -110,7 +110,7 @@ def total(j):
 
 def settle(j, profile):
     """Yapay zekâ puanını kuralların doğrulayabildiği sınırlarda tutar, eski sürümün paketini siler."""
-    if j.get("noscore") or not j.get("text"):
+    if j.get("noscore") or not j.get("text") or j.get("by") == "claude":
         return
     base = rules.score({"title": j["title"], "location": j.get("city"), "work_mode": "remote" if j.get("mode") == "uzaktan" else ""}, f"{j['text']} . {j.get('exp', '')}", j["region"], profile)
     if j.get("exp") == "Yeni mezuna açık":
@@ -161,7 +161,7 @@ def twice(work, pause):
 def improve(jobs, profile, key, limit=120, floor=50, letters=15, ask=call, pause=4.5):
     """En iyi ilanları puanlar, 70 üstüne ön yazı yazar, kaynak karnesi satırı döndürür."""
     model = os.environ.get("GEMINI_MODEL") or MODEL
-    ready = lambda j: not j.get("noscore") and not j.get("block") and total(j) >= floor
+    ready = lambda j: not j.get("noscore") and j.get("text") and not j.get("block") and total(j) >= floor
     todo = sorted((j for j in jobs if j.get("ai") != VERSION and ready(j)), key=lambda j: -total(j))[:limit]
     done, bad, stop = 0, Counter(), ""
     for j in todo:

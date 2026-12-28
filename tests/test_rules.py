@@ -320,3 +320,26 @@ def test_kamu_akista_duran_eski_ilan_kalir():
 
 def test_kamu_bolum_karari_gorevden():
     assert "bölümün" in extra.misfit({"ybs": "hayır", "degrees": "ilgili bölümler"}, P) and not extra.misfit({"ybs": "evet", "degrees": "İktisat"}, P)
+
+
+def test_claude_kutusu(tmp_path):
+    from collector import seal
+    box, pw = seal.new_box("uzun-bir-parola-1"), "uzun-bir-parola-1"
+    (tmp_path / "k").write_text(json.dumps(box))
+    x = {"title": "CRM Uzmanı", "company": "Örnek", "url": "https://freehire.me/jobs/crm-uzmani-x1?utm=1", "parts": {"bolum": 25, "beceri": 99, "deneyim": 17, "sehir": 10, "dil": 8}, "why": "Uyuyor", "letter": "Merhaba", "posted": "2026-12-23", "gaps": ["SAP"]}
+    sealed = json.dumps(seal.close({"items": [x, {**x, "url": "javascript:1"}, {"title": "Eksik"}]}, box["public"]))
+    assert "CRM" not in sealed and "Merhaba" not in sealed
+    (tmp_path / "2026-12-28-1610.json").write_text(sealed)
+    (tmp_path / "2026-12-28-1700.json").write_text("bozuk")
+    got, bad = seal.arrivals(pw, "2026-12-28", tmp_path / "k", tmp_path)
+    assert bad == 1 and [j["id"] for j in got] == ["crm-uzmani-x1"] and got[0]["parts"]["beceri"] == rules.MAX["beceri"]
+    jobs = [{**conv(description="SQL")[0], "id": "crm-uzmani-x1", "text": "SQL bilen", "block": "Yanlış engel", "ai": ai.VERSION}]
+    assert seal.blend(jobs, got, ai.VERSION) == 0 and jobs[0]["by"] == "claude" and not jobs[0]["block"] and jobs[0]["text"] == "SQL bilen"
+    ai.settle(jobs[0], P)
+    assert jobs[0]["parts"]["bolum"] == 25 and jobs[0]["letter"] == "Merhaba"
+    again, _ = run.merge(jobs, [{**conv(description="SQL")[0], "id": "crm-uzmani-x1"}], "2026-12-29")
+    assert again[0]["by"] == "claude" and again[0]["why"] == "Uyuyor"
+    empty = []
+    assert seal.blend(empty, got, ai.VERSION) == 1 and seal.blend(empty, got, ai.VERSION) == 0 and len(empty) == 1
+    with pytest.raises(Exception):
+        seal.arrivals("baska-bir-parola", "2026-12-28", tmp_path / "k", tmp_path)
