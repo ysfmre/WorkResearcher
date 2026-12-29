@@ -21,6 +21,7 @@ API = "https://freehire.me/api/v1/jobs/search"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "site" / "data"
 KEEP_DAYS = 45
+SKILLS = json.loads((ROOT / "site" / "beceri.json").read_text("utf-8"))["skills"]
 AI_KEYS = ("ai", "by", "asks", "check", "letterBy", "parts", "why", "fits", "gaps", "block", "letter", "bullets", "talk")
 
 
@@ -83,7 +84,7 @@ def convert(slug, region, job, profile, today):
         "why": (s["fits"] or s["gaps"] or [""])[0], "url": job.get("url") if job.get("url", "").startswith("https://") else f"https://freehire.me/jobs/{slug}",
         "posted": (job.get("posted_at") or "")[:10], "deadline": job.get("deadline") or extra.deadline(text), "source": job.get("source", ""), "region": region,
         "trust": rules.verdict(job, signs) if signs or region != "tr" else "",
-        "risky": bool(signs), "text": text[:3000], "firstSeen": today, "lastSeen": today,
+        "risky": bool(signs), "text": text[:3000], "wants": rules.market(f"{job.get('title', '')} . {text}", SKILLS), "firstSeen": today, "lastSeen": today,
     }, None
 
 

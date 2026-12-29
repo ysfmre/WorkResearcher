@@ -66,6 +66,14 @@ def has(term, text):
     return re.search(rf"(?<!\w){re.escape(fold(term))}(?!\w)", fold(text)) is not None
 
 
+def market(text, skills):
+    """Sitedeki "Geliştir +" için ilanın tam metninde geçen yetkinlikler. Eşleme site/gelistir.js ile aynıdır."""
+    norm = lambda s: fold(s).replace("â", "a").replace("î", "i")
+    find = lambda words, t: re.compile("|".join(rf"(?<!\w){re.escape(norm(w.rstrip('*')))}" + ("" if w.endswith("*") else r"(?!\w)") for w in words)).sub(" ", t)
+    t = norm(text)
+    return [s["name"] for s in skills if (c := find(s["not"], t) if s.get("not") else t) != find(s["words"], c)]
+
+
 NEGATED = re.compile(r"(şart|zorunlu|gerekli) değil|gerekmez|gerekmiyor|aranmaz|aranmamaktadır|not (required|necessary)|no [\w ]{0,20}(required|needed)", re.I)
 PREFERRED = re.compile(r"tercih|artı|avantaj|preferred|nice to have|a plus|bonus|ideally", re.I)
 

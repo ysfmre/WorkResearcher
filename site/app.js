@@ -48,16 +48,27 @@ function appsV(){
  $('apps').innerHTML=g('Takip maili at',w,j=>`<span class="tag w1">${gap(st[j.id].appliedAt,today())} gündür ses yok</span>`)+['mulakat','teklif','basvurdum','olumsuz','ilgisiz'].map(k=>g(ST[k],by(k).filter(j=>!w.includes(j)),j=>st[j.id]?.appliedAt?`<span class="tag">Başvuru ${E(dt(st[j.id].appliedAt))}</span>`:'')).join('')||'<p class="list empty">Bir ilanı açıp "Başvurdum" dediğinde burada görünür. 7 gün ses çıkmazsa takip maili atmanı hatırlatırım.</p>';
 }
 /* Beceri düzeyi: önce senin işaretin, yoksa profil. İşaretler durumlarla birlikte saklanır ve eşitlenir. */
-const lo=s=>s.toLocaleLowerCase('tr'),mark=a=>st['beceri:'+lo(a)]?.level||'',inProf=a=>(prof.skills||[]).some(s=>lo(s)==lo(a)),hasS=a=>mark(a)?mark(a)=='var':inProf(a);
+const lo=s=>s.toLocaleLowerCase('tr'),nm=a=>Gelistir.skills?Gelistir.names(a):[a];
+/* Aynı yetkinliğin eski adla konmuş işareti de geçerli; en son konan kazanır. */
+const mark=a=>{const k=Object.entries(st).filter(([k,v])=>k.startsWith('beceri:')&&v&&(k=='beceri:'+lo(a)||nm(k.slice(7)).some(n=>lo(n)==lo(a))));return k.sort((x,y)=>(y[1].ts||0)-(x[1].ts||0))[0]?.[1].level||''};
+let mine={of:null,set:new Set};const inProf=a=>{if(mine.of!=prof||mine.dic!=Gelistir.skills)mine={of:prof,dic:Gelistir.skills,set:new Set([...(Gelistir.skills?Gelistir.known(prof.skills||[],prof.text):prof.skills||[])].map(lo))};return mine.set.has(lo(a))},hasS=a=>mark(a)?mark(a)=='var':inProf(a);
 const weak=()=>(prof.skills||[]).filter(a=>!hasS(a));
 let mt=0;function move(a){const to=hasS(a)?'eksik':'var';st['beceri:'+lo(a)]={level:(to=='var')==inProf(a)?'':to,updatedAt:today(),ts:Date.now()};const ok=Store.saveState(st);later();mkV();
  $('mkmsg').textContent=ok?`${a} ${to=='var'?'“Sende olanlar”':'“Eksiklerin”'} listesine taşındı.`:'Kaydedilemedi. Tarayıcı depolaması kapalı olabilir.';clearTimeout(mt);mt=setTimeout(()=>$('mkmsg').textContent='',4000);[...document.querySelectorAll('[data-k]')].find(b=>b.dataset.k==a)?.focus({preventScroll:true})}
 function mkV(){
- const l=jobs.filter(j=>gap(j.firstSeen||today(),today())<30&&(j.asks||[]).length),c={};l.forEach(j=>new Set(j.asks).forEach(a=>c[a]=(c[a]||0)+1));
- const has=hasS,top=(l,n)=>l.filter((x,i)=>i<n||mark(x[0]));
- const r=Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr')),miss=r.filter(x=>!has(x[0])),mx=r[0]?.[1]||1,t=miss[0]&&miss[0][1]>1?miss.filter(x=>x[1]==miss[0][1]).slice(0,2).map(x=>x[0]):[];
- const B=x=>`<div class="bar${has(x[0])?'':' no'}"><span>${E(x[0])}</span><i style="width:${x[1]/mx*100}%"></i><span class="m">${x[1]} ilan${mark(x[0])?', sen taşıdın':''}</span><button data-k="${E(x[0])}" aria-label="${E(x[0])}: ${has(x[0])?'eksiklerime taşı':'sende olanlara taşı'}">${has(x[0])?'Eksiğe taşı':'Bende var'}</button></div>`;
- $('mk').innerHTML=l.length?`<h2 class="lead">${t.length?`En çok istenen eksiğin: ${E(t.join(' ve '))}`:'Tekrarlayan bir eksik henüz görünmüyor'}</h2><p class="m" style="margin:10px 0 0">Son 30 günde kaydedilen ${l.length} ilana göre. ${l.length<40?'İlan sayısı az, sonuç henüz kaba bir işaret.':''}</p><p class="m">Katılmadığın beceriyi yanındaki düğmeyle öbür listeye taşı.</p><h3 class="sec">Sende olanlar</h3>${top(r.filter(x=>has(x[0])),10).map(B).join('')||'<p class="m">Kayıt yok</p>'}<h3 class="sec">Eksiklerin</h3>${top(miss,12).map(B).join('')||'<p class="m">Kayıt yok</p>'}`:'<p class="m">Pazar özeti için henüz ilan yok.</p>';
+ if(!Gelistir.skills){$('mk').innerHTML='<p class="m">Yetkinlik listesi yüklenemedi. Sayfayı yenile.</p>';return}
+ const memo={},r=Gelistir.run(jobs,a=>memo[a]??=hasS(a),j=>gap(j.firstSeen||today(),today())),M=Gelistir.MIN;
+ if(!r.total){$('mk').innerHTML='<p class="m">Analiz için henüz ilan yok.</p>';return}
+ const mx=Math.max(1,...[...r.own,...r.gaps].map(s=>s.count)),pc=n=>Math.round(n/r.total*100),none=t=>`<p class="m">${t}</p>`,top=r.first[0];
+ const B=s=>`<div class="bar${s.has?'':' no'}"><span>${E(s.name)}</span><i style="width:${s.count/mx*100}%"></i><span class="m">${s.count} ilan, %${pc(s.count)}${mark(s.name)?', sen taşıdın':''}</span><button data-k="${E(s.name)}" aria-label="${E(s.name)}: ${s.has?'eksiklerime taşı':'sende olanlara taşı'}">${s.has?'Eksiğe taşı':'Bende var'}</button></div>`;
+ const R=(n,w,v,x)=>`<div class="bar flat${x?' '+x:''}"><span>${n}</span><i style="width:${w}%"></i><span class="m">${v}</span></div>`,fm=r.first[0]?.worth||1;
+ $('mk').innerHTML=`<h2 class="lead">${top?`Önce bunu geliştir: ${E(top.name)}`:r.own.length?'Sık istenenlerin hepsi sende var':'Sonuç için ilan sayısı az'}</h2>
+ <p class="m" style="margin:10px 0 0">Son ${Gelistir.DAYS} günde gelen ${r.total} özel sektör ilanına göre. Yalnızca en az ${M} ilanda istenen yetkinlikler gösterilir${r.hidden?`, daha az istenen ${r.hidden} yetkinlik gizli`:''}.</p>
+ ${r.rated?`<div class="big three"><div><b>${r.own.length+r.gaps.length}</b>Sık istenen yetkinlik</div><div><b>${r.own.length}</b>Sende olan</div><div><b>%${Math.round(r.full/r.rated*100)}</b>Yetkinliklerin yettiği ilan</div></div>`:''}
+ ${r.first.length?`<h3 class="sec">Öğrenme sıran</h3><p class="m">Çok ilanda istenen ve seni ilanı tamamlamaya en çok yaklaştıran eksik üstte. “Tek eksiğin” yazan ilanlarda, onu öğrenirsen sık istenen yetkinliklerin hepsini karşılarsın.</p>${r.first.map(s=>R(E(s.name),s.worth/fm*100,`${s.count} ilan${s.only?`, ${s.only} tanesinde tek eksiğin`:''}`,'gold')).join('')}`:''}
+ <h3 class="sec">Eksiklerin</h3><p class="m">Katılmadığın yetkinliği yanındaki düğmeyle öbür listeye taşı, analiz yeniden hesaplanır.</p>${r.gaps.map(B).join('')||none(`En az ${M} ilanda istenip sende olmayan yetkinlik yok.`)}
+ <h3 class="sec">Sende olanlar</h3>${r.own.map(B).join('')||none(`Sende olup en az ${M} ilanda istenen yetkinlik yok.`)}
+ ${r.roles.length?`<h3 class="sec">Hangi alana daha hazırsın?</h3><p class="m">Yüzde, o alandaki ilanların sık istediği yetkinliklerin ortalama ne kadarının sende olduğunu gösterir. En az ${M} ilanı olan alanlar listelenir. Deneyim yılı ve bölüm şartı hesaba katılmaz.</p>${r.roles.map(x=>R(E(x.name),x.ready,`<b>%${x.ready}</b>, ${x.count} ilan${x.miss.length?`<br>En sık eksik: ${E(x.miss.map(m=>m[0]).join(', '))}`:''}`)).join('')}`:''}`;
 }
 function srcV(){
  const r=[...runs].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -80,7 +91,7 @@ const save=(id,o)=>{st[id]={...(st[id]||{}),...o,updatedAt:today(),ts:Date.now()
 let nt;const flush=()=>{if(nt){clearTimeout(nt);nt=0;if(open&&$('dnote'))save(open,{note:$('dnote').value,letter:$('dl').value})}};
 const show=id=>{open=id;dlgV();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const all=()=>{jobsV();appsV();mkV();srcV()};
-const route=()=>{const h=['ilanlar','basvurular','pazar','kaynaklar'].includes(location.hash.slice(1))?location.hash.slice(1):'ilanlar';document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!='v-'+h)};
+const route=()=>{const x=location.hash.slice(1).replace('pazar','gelistir'),h=['ilanlar','basvurular','gelistir','kaynaklar'].includes(x)?x:'ilanlar';document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!='v-'+h)};
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 $('q').oninput=jobsV;$('dx').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{flush();open=null;all()});addEventListener('pagehide',flush);
 $('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
@@ -114,6 +125,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 /* Açık sayfa yeni taramayı kendisi alır: sekmeye dönünce ve 10 dakikada bir bakar. */
 let iv=null,seen=0;async function fresh(){if(!iv||document.visibilityState!='visible'||Date.now()-seen<3e4)return;seen=Date.now();const b=await Store.box();if(!b||b.iv==iv)return;try{const d=await Store.open(b,pass);iv=b.iv;jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;if(!open)all()}catch{$('last').textContent='Yeni veri var, sayfayı yenile'}}
 setInterval(fresh,6e5);
+/* Yetkinlik sözlüğü gelmezse yalnız Geliştir + bölümü etkilenir. */
+fetch('beceri.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{Gelistir.load(d);if(got.jobs&&!open)mkV()}).catch(()=>{});
 function start(d){own=Store.own();st=Store.state();jobs=[...d.jobs,...own];runs=d.runs;prof=d.profile;got={jobs:1,runs:1};$('gate').hidden=true;$('app').hidden=false;route();all();syncUI()}
 document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=Pixel.svg(Pixel[e.dataset.art],e.closest('#who')?5:/man|step/.test(e.dataset.art)?3:e.tagName=='I'?2:4));
 $('gb').innerHTML=[8,17,12,25,15,20,9].map((n,i)=>Pixel.tower(n,1+i%3,3)).join('');

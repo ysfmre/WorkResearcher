@@ -343,3 +343,8 @@ def test_claude_kutusu(tmp_path):
     assert seal.blend(empty, got, ai.VERSION) == 1 and seal.blend(empty, got, ai.VERSION) == 0 and len(empty) == 1
     with pytest.raises(Exception):
         seal.arrivals("baska-bir-parola", "2026-12-28", tmp_path / "k", tmp_path)
+
+
+def test_yetkinlikler_tam_metinden():
+    j, _ = conv(description="Genel tanıtım. " * 300 + "Tableau ve SAP'yi bilen, NoSQL kullanan, RAPORLAMAYI seven")
+    assert "Tableau" not in j["text"] and {"Tableau", "SAP", "NoSQL", "Raporlama"} <= set(j["wants"]) and "SQL" not in j["wants"]
