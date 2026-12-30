@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PM={bolum:['Bölüm',25],beceri:['Beceri',30],deneyim:['Deneyim',25],sehir:['Şehir',10],dil:['Dil',10]};
-const ST={yeni:'Yeni',basvurdum:'Başvurdum',mulakat:'Mülakat',teklif:'Teklif',olumsuz:'Olumsuz',ilgisiz:'İlgilenmiyorum'};
+const ST={yeni:'Yeni',basvurdum:'Başvurdum',mulakat:'Mülakat',teklif:'Teklif',olumsuz:'Olumsuz',sorunlu:'İlanda sıkıntı var',alandisi:'İlgi alanım değil'};
 const F={hepsi:'Hepsi',tr:'Türkiye',uzak:'Yurt dışı uzaktan',vize:'Vize / taşınma',kamu:'Kamu'};
 let own=[],jobs=[],st={},runs=[],prof={text:'',skills:[]},got={},f='hepsi',low=false,sel=null,open=null,err='';
 const p2=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date;return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -10,7 +10,8 @@ const D=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?new Date(+m[1]
 const dt=s=>{const d=D(s);return d?d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'}):''};
 const gap=(a,b)=>Math.round((D(b)-D(a))/864e5);
 const score=j=>{let s=0;for(const k in PM)s+=Math.max(0,Math.min(PM[k][1],+j.parts?.[k]||0));return j.block?Math.min(s,45):Math.round(s)};
-const S=j=>st[j.id]?.status||'yeni',url=u=>/^https:\/\//.test(u||'')?u:'';
+/* Eski "İlgilenmiyorum" (ilgisiz) işaretleri: 1. profilde ilan sorunluydu, 2. profilde ilgi alanı değildi. Kayıt değiştirilmez, yalnız böyle okunur. */
+const S=j=>{const s=st[j.id]?.status||'yeni';return s=='ilgisiz'?(Store.p==1?'sorunlu':'alandisi'):s},url=u=>/^https:\/\//.test(u||'')?u:'';
 const live=()=>jobs.filter(j=>S(j)=='yeni'&&!j.gone&&!(j.deadline&&gap(today(),j.deadline)<0));
 const pick=()=>live().filter(j=>!j.noscore);
 const CUT=60; // yıl ve beceri yazmayan ilan en çok 66 alabilir, 70 sınırı onları gizliyordu
@@ -45,7 +46,7 @@ function appsV(){
  const by=k=>jobs.filter(j=>S(j)==k),n=k=>by(k).length,w=jobs.filter(stale);
  $('cnt').innerHTML=[['Başvuru',n('basvurdum')+n('mulakat')+n('teklif')+n('olumsuz')],['Mülakat',n('mulakat')],['Teklif',n('teklif')],['Olumsuz',n('olumsuz')]].map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');
  const g=(t,l,x)=>l.length?`<h2 class="sec">${t}</h2><div class="list">${l.map(j=>item(j,x?x(j):'')).join('')}</div>`:'';
- $('apps').innerHTML=g('Takip maili at',w,j=>`<span class="tag w1">${gap(st[j.id].appliedAt,today())} gündür ses yok</span>`)+['mulakat','teklif','basvurdum','olumsuz','ilgisiz'].map(k=>g(ST[k],by(k).filter(j=>!w.includes(j)),j=>st[j.id]?.appliedAt?`<span class="tag">Başvuru ${E(dt(st[j.id].appliedAt))}</span>`:'')).join('')||'<p class="list empty">Bir ilanı açıp "Başvurdum" dediğinde burada görünür. 7 gün ses çıkmazsa takip maili atmanı hatırlatırım.</p>';
+ $('apps').innerHTML=g('Takip maili at',w,j=>`<span class="tag w1">${gap(st[j.id].appliedAt,today())} gündür ses yok</span>`)+['mulakat','teklif','basvurdum','olumsuz','sorunlu','alandisi'].map(k=>g(ST[k],by(k).filter(j=>!w.includes(j)),j=>st[j.id]?.appliedAt?`<span class="tag">Başvuru ${E(dt(st[j.id].appliedAt))}</span>`:'')).join('')||'<p class="list empty">Bir ilanı açıp "Başvurdum" dediğinde burada görünür. 7 gün ses çıkmazsa takip maili atmanı hatırlatırım.</p>';
 }
 /* Beceri düzeyi: önce senin işaretin, yoksa profil. İşaretler durumlarla birlikte saklanır ve eşitlenir. */
 const lo=s=>s.toLocaleLowerCase('tr'),nm=a=>Gelistir.skills?Gelistir.names(a):[a];
